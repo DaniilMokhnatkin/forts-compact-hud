@@ -1,37 +1,138 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shell;
+using System.Windows.Threading;
 
 namespace FortsSetup {
-    // Shared frame for secondary windows so they match the main Tahoe window:
-    // system acrylic with a light tint, 36px caption strip, Display-font title,
-    // inset grouped cards and capsule buttons.
+    // Shared pieces of sheets: the same group box, hairline and caption as the main window.
     public static class Sheet {
         public static Brush Res(Window owner,string key){return (Brush)owner.FindResource(key);}
         public static Style Style(Window owner,string key){return (Style)owner.FindResource(key);}
-        public static Grid Frame(Window w,Window owner,string title,string subtitle,string closeName,out Grid body,out Button close){
-            w.Owner=owner;w.Title=title;w.WindowStyle=WindowStyle.None;w.ResizeMode=ResizeMode.NoResize;w.Background=Brushes.Transparent;w.FontFamily=owner.FontFamily;w.FontSize=13;w.Foreground=Res(owner,"Label");
-            w.UseLayoutRounding=true;w.WindowStartupLocation=WindowStartupLocation.CenterOwner;w.MaxHeight=SystemParameters.WorkArea.Height-32;
-            w.Resources.MergedDictionaries.Add(owner.Resources);
-            WindowChrome.SetWindowChrome(w,new WindowChrome{CaptionHeight=36,GlassFrameThickness=new Thickness(-1),ResizeBorderThickness=new Thickness(0),UseAeroCaptionButtons=false,CornerRadius=new CornerRadius(0)});
-            w.SourceInitialized+=(s,e)=>Glass.Apply(w);
-            var root=new Grid();w.Content=root;
-            var surface=new Border{Background=(Brush)new BrushConverter().ConvertFrom("#FCFCFE")};Grid.SetRowSpan(surface,2);root.Children.Add(surface);
-            root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
-            var heading=new StackPanel{Margin=new Thickness(26,26,64,0)};
-            heading.Children.Add(new TextBlock{Text=title,FontFamily=(FontFamily)owner.FindResource("Display"),FontSize=24,FontWeight=FontWeights.Bold});
-            if(!String.IsNullOrEmpty(subtitle))heading.Children.Add(new TextBlock{Text=subtitle,Foreground=Res(owner,"SecondaryText"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)});
-            root.Children.Add(heading);
-            body=new Grid{Margin=new Thickness(26,18,26,22)};Grid.SetRow(body,1);root.Children.Add(body);
-            close=new Button{Style=Style(owner,"Caption"),Content="",HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top};
-            AutomationProperties.SetName(close,closeName);Grid.SetRowSpan(close,2);root.Children.Add(close);
-            return root;
-        }
-        public static Border Group(Window owner,UIElement child,Thickness padding){return new Border{CornerRadius=new CornerRadius(14),Background=Res(owner,"Group"),BorderBrush=(Brush)new BrushConverter().ConvertFrom("#12000000"),BorderThickness=new Thickness(1),Padding=padding,Child=child};}
+        public static Brush Colour(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFrom(hex);b.Freeze();return b;}
+        public static Squircle Group(Window owner,UIElement child,Thickness padding){return new Squircle{Radius=10,Background=Colour("#0DFFFFFF"),Padding=padding,Child=child};}
         public static Border Separator(Window owner){return new Border{Height=1,Background=Res(owner,"Separator"),VerticalAlignment=VerticalAlignment.Bottom,HorizontalAlignment=HorizontalAlignment.Stretch};}
         public static TextBlock Caption(Window owner,string text,Thickness margin){return new TextBlock{Text=text,Foreground=Res(owner,"SecondaryText"),FontSize=12,FontWeight=FontWeights.Medium,Margin=margin};}
+    }
+
+    // A sheet inside the main window, as on macOS: the window dims and a glass panel drops from the top.
+    // ShowDialog() keeps the modal contract the callers rely on (it returns when the sheet closes).
+    public class SheetView : ContentControl {
+        public string Title {get;private set;}
+        public Button CloseButton {get;private set;}
+        public Window OwnerWindow {get;private set;}
+        public bool IsOpen {get;private set;}
+        public event CancelEventHandler Closing;
+        public event EventHandler Closed;
+        Grid root,host;
+        Border veil;
+        FrameworkElement card;
+        DispatcherFrame frame;
+        bool? result;
+        IInputElement returnFocus;
+
+        protected SheetView(Window owner) {
+            OwnerWindow=owner;Focusable=false;
+            KeyDown+=(s,e)=>{if(e.Key==Key.Escape&&CloseButton!=null&&CloseButton.IsEnabled){e.Handled=true;Close();}};
+        }
+        public bool? DialogResult {get{return result;}set{result=value;Close();}}
+
+        // Title, subtitle and a round close button; returns the body grid the sheet fills.
+        protected Grid Layout(string title,string subtitle,string closeName) {
+            Title=title;AutomationProperties.SetName(this,title);
+            root=new Grid();root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
+            Content=root;
+            var heading=new StackPanel{Margin=new Thickness(24,20,60,0)};
+            heading.Children.Add(new TextBlock{Text=title,FontFamily=(FontFamily)OwnerWindow.FindResource("Display"),FontSize=20,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap});
+            if(!String.IsNullOrEmpty(subtitle))heading.Children.Add(new TextBlock{Text=subtitle,Foreground=Sheet.Res(OwnerWindow,"SecondaryText"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)});
+            root.Children.Add(heading);
+            var body=new Grid{Margin=new Thickness(24,14,24,20)};Grid.SetRow(body,1);root.Children.Add(body);
+            CloseButton=new Button{Style=Sheet.Style(OwnerWindow,"IconButton"),Content=Geometry.Parse("M4.5,4.5 L11.5,11.5 M11.5,4.5 L4.5,11.5"),
+                HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,16,16,0),ToolTip=closeName};
+            AutomationProperties.SetName(CloseButton,closeName);Grid.SetRowSpan(CloseButton,2);root.Children.Add(CloseButton);
+            CloseButton.Click+=(s,e)=>Close();
+            return body;
+        }
+
+        public static IEnumerable<SheetView> OpenSheets(Window owner) {
+            var layer=owner.FindName("SheetLayer") as Grid;
+            if(layer==null)return Enumerable.Empty<SheetView>();
+            return layer.Children.OfType<FrameworkElement>().Select(e=>e.Tag as SheetView).Where(v=>v!=null&&v.IsOpen).ToArray();
+        }
+
+        public void Show() {
+            if(IsOpen)return;
+            var layer=(Grid)OwnerWindow.FindName("SheetLayer");var behind=(FrameworkElement)OwnerWindow.FindName("Backdrop");
+            IsOpen=true;result=null;returnFocus=Keyboard.FocusedElement;
+            // A short window scrolls the sheet instead of cutting it off.
+            double room=Math.Max(320,(OwnerWindow.ActualHeight>0?OwnerWindow.ActualHeight:OwnerWindow.Height)-56);
+            if(!Double.IsNaN(Height)&&Height>room){
+                root.Height=Height;Content=null;Content=new ScrollViewer{Style=Sheet.Style(OwnerWindow,"InnerScroll"),Content=root};Height=room;
+            }else MaxHeight=room;
+            veil=new Border{Background=Sheet.Colour("#8C000000"),CornerRadius=new CornerRadius(8)};
+            var glass=new LiquidGlass{Source=behind,Radius=16,Tint=Color.FromArgb(222,36,36,40),FallbackFill=Sheet.Colour("#26262A"),BlurRadius=40,Refraction=12,Bezel=14,Saturation=1.4,ShadowEnabled=true};
+            glass.Child=this;
+            card=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(24,34,24,22)};
+            ((Grid)card).Children.Add(glass);
+            var scale=new ScaleTransform(1,1);var shift=new TranslateTransform();
+            var transforms=new TransformGroup();transforms.Children.Add(scale);transforms.Children.Add(shift);
+            card.RenderTransformOrigin=new Point(0.5,0);card.RenderTransform=transforms;
+            host=new Grid{Tag=this};host.Children.Add(veil);host.Children.Add(card);
+            KeyboardNavigation.SetTabNavigation(host,KeyboardNavigationMode.Cycle);
+            layer.Visibility=Visibility.Visible;layer.Children.Add(host);
+            Block(true);
+            Motion.From(veil,UIElement.OpacityProperty,0,1,Springs.Slide);
+            Motion.From(card,UIElement.OpacityProperty,0,1,Springs.Page);
+            Motion.From(shift,TranslateTransform.YProperty,-44,0,Springs.Slide);
+            Motion.From(scale,ScaleTransform.ScaleXProperty,0.95,1,Springs.Slide);
+            Motion.From(scale,ScaleTransform.ScaleYProperty,0.95,1,Springs.Slide);
+            Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>{if(IsOpen&&!IsKeyboardFocusWithin)MoveFocus(new TraversalRequest(FocusNavigationDirection.First));}));
+        }
+
+        public bool? ShowDialog() {
+            Show();
+            var running=new DispatcherFrame();frame=running;
+            EventHandler ownerClosed=(s,e)=>running.Continue=false;
+            OwnerWindow.Closed+=ownerClosed;
+            try{Dispatcher.PushFrame(running);}finally{OwnerWindow.Closed-=ownerClosed;frame=null;}
+            return result;
+        }
+
+        public void Close() {
+            if(!IsOpen)return;
+            if(Closing!=null){var args=new CancelEventArgs();Closing(this,args);if(args.Cancel){result=null;return;}}
+            IsOpen=false;
+            var layer=(Grid)OwnerWindow.FindName("SheetLayer");var closing=host;
+            closing.IsHitTestVisible=false;
+            Block(OpenSheets(OwnerWindow).Any());
+            // back to where the keyboard was before the sheet
+            var back=returnFocus as UIElement;if(back!=null&&back.IsVisible)back.Focus();
+            Action remove=()=>{layer.Children.Remove(closing);if(layer.Children.Count==0)layer.Visibility=Visibility.Collapsed;};
+            var quick=new SpringParams(0.24,1.0);
+            Motion.To(veil,UIElement.OpacityProperty,0,quick);
+            var shift=((TransformGroup)card.RenderTransform).Children.OfType<TranslateTransform>().First();
+            Motion.To(shift,TranslateTransform.YProperty,-22,quick);
+            Motion.To(card,UIElement.OpacityProperty,0,quick,remove);
+            if(frame!=null)frame.Continue=false;
+            if(Closed!=null)Closed(this,EventArgs.Empty);
+        }
+
+        // While a sheet is up the window behind it takes neither the keyboard nor the Enter key.
+        void Block(bool blocked) {
+            var app=(UIElement)OwnerWindow.FindName("AppLayer");
+            app.PreviewGotKeyboardFocus-=KeepOut;
+            if(blocked)app.PreviewGotKeyboardFocus+=KeepOut;
+            foreach(string name in new[]{"InstallBtn","RestoreBtn","DoneBtn"}){
+                var button=OwnerWindow.FindName(name) as Button;if(button==null)continue;
+                if(blocked){if(button.IsDefault){button.Tag="default";button.IsDefault=false;}}
+                else if("default".Equals(button.Tag)){button.Tag=null;button.IsDefault=true;}
+            }
+        }
+        static void KeepOut(object sender,KeyboardFocusChangedEventArgs e){e.Handled=true;}
     }
 }

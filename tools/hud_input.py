@@ -9,6 +9,7 @@ import sys
 import shutil
 
 import forts_ui as ui
+import hud_unlimited
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = "root/HUD/HUDPanel/"
@@ -54,5 +55,8 @@ def build(payload, game=ui.DEFAULT_GAME):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "setup/payload",
-          sys.argv[2] if len(sys.argv) > 2 else ui.DEFAULT_GAME)
+    payload = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "setup/payload"
+    game = sys.argv[2] if len(sys.argv) > 2 else ui.DEFAULT_GAME
+    # First, so that the mouse-blocking copies taken below already survive unlimited resource caps.
+    hud_unlimited.build(payload, game)
+    build(payload, game)

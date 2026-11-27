@@ -1,0 +1,18 @@
+  <!--
+    Window: title bar with section tabs (52), content (668), action bar (60).
+    Sections with a picture share one composition: stage 832x468 on the left, what to choose under it,
+    inspector (304) on the right.
+  -->
+  <Grid x:Name="Shell" Opacity="0">
+  <Grid x:Name="AppLayer">
+    <Grid x:Name="Backdrop">
+      <Grid x:Name="Scenery">
+        <Border x:Name="Tint" Background="#161618"/>
+        <Image x:Name="ThemeArt" Stretch="UniformToFill" Opacity="0" IsHitTestVisible="False"/>
+      </Grid>
+
+      <Grid Margin="0,52,0,60">
+        <Border x:Name="Card" Background="#00000000"/>
+        <Border x:Name="InspectorPanel" Width="336" HorizontalAlignment="Right" Background="{StaticResource Chrome}"
+                BorderBrush="{StaticResource Hairline}" BorderThickness="1,0,0,0"/>
+        <Grid x:Name="Pages">

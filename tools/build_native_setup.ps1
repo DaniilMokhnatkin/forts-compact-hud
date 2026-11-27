@@ -18,7 +18,17 @@ $refs=@('/r:System.Web.Extensions.dll','/r:System.Net.Http.dll','/r:System.Xaml.
     "/r:$wpf\PresentationFramework.dll","/r:$wpf\PresentationCore.dll","/r:$wpf\WindowsBase.dll")
 $sources=@(Get-ChildItem -LiteralPath $native -Filter '*.cs' | ForEach-Object FullName)
 if (-not (Test-Path -LiteralPath (Join-Path $root 'setup\payload\backgrounds\forts-logo.png'))) { throw 'Forts logo is missing. Rebuild the payload with tools/build_setup.ps1.' }
+# Liquid Glass pixel shader (HLSL -> ps_3_0) next to its source; UI tests load it from setup\app\shaders.
+& (Join-Path $PSScriptRoot 'compile_shaders.ps1')
 if ($Test) {
+    & $csc /nologo /target:exe "/out:$build\MotionTests.exe" @refs (Join-Path $PSScriptRoot 'native\MotionTests.cs') (Join-Path $native 'Motion.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'Motion tests did not compile' }
+    & (Join-Path $build 'MotionTests.exe') $root
+    if ($LASTEXITCODE -ne 0) { throw 'Motion tests failed' }
+    & $csc /nologo /target:exe "/out:$build\CursorTests.exe" @refs (Join-Path $PSScriptRoot 'native\CursorTests.cs') (Join-Path $native 'CursorArt.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'Cursor tests did not compile' }
+    & (Join-Path $build 'CursorTests.exe') $root
+    if ($LASTEXITCODE -ne 0) { throw 'Cursor tests failed' }
     & $csc /nologo /target:exe "/out:$build\NativeDownloadTests.exe" /r:System.Net.Http.dll /r:System.Web.Extensions.dll (Join-Path $PSScriptRoot 'native\DownloadTests.cs') (Join-Path $native 'About.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Native download tests did not compile' }
     & (Join-Path $build 'NativeDownloadTests.exe') $root
@@ -44,6 +54,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $stage=Join-Path $build ('native-pack-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force "$stage\app" | Out-Null
 try {
+    New-Item -ItemType Directory -Force "$stage\app\shaders" | Out-Null
+    Copy-Item -Path (Join-Path $root 'setup\app\shaders\*.ps') -Destination "$stage\app\shaders"
     foreach ($dir in @('assets','xaml')) { Copy-Item -LiteralPath (Join-Path $root "setup\app\$dir") -Destination "$stage\app\$dir" -Recurse }
     foreach ($file in @('en.json','version.json','feedback.json')) { Copy-Item -LiteralPath (Join-Path $root "setup\app\$file") -Destination "$stage\app\$file" }
     Copy-Item -LiteralPath (Join-Path $root 'setup\payload') -Destination "$stage\payload" -Recurse

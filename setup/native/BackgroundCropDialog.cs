@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
 namespace FortsSetup {
-    public sealed class BackgroundCropDialog : Window {
+    public sealed class BackgroundCropDialog : SheetView {
         double zoom=1,horizontal=0.5,vertical=0.5;
         public readonly Button ZoomIn,ZoomOut;
         public readonly Border Viewport;
@@ -25,12 +25,11 @@ namespace FortsSetup {
         Point last;bool dragging;
         string T(string ru,string en){return english?en:ru;}
         readonly bool english;
-        public BackgroundCropDialog(Window owner,byte[] data,bool en,Int32Rect? previous=null){
-            english=en;original=BackgroundImage.Preview(data);Width=720;Height=620;
-            Grid body;Button close;Sheet.Frame(this,owner,T("Обрезка изображения","Crop image"),T("Перетащи рамку или потяни за угол. Пропорции кадра — 16:9.","Drag the frame or a corner. The frame stays at 16:9."),T("Закрыть","Close"),out body,out close);
-            close.Click+=(s,e)=>Close();
+        public BackgroundCropDialog(Window owner,byte[] data,bool en,Int32Rect? previous=null):base(owner){
+            english=en;original=BackgroundImage.Preview(data);Width=640;Height=552;
+            var body=Layout(T("Обрезка изображения","Crop image"),T("Перетащи рамку или потяни за угол. Пропорции кадра — 16:9.","Drag the frame or a corner. The frame stays at 16:9."),T("Закрыть","Close"));
             body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-            var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};body.Children.Add(scroll);
+            var scroll=new ScrollViewer{Style=Sheet.Style(owner,"InnerScroll")};body.Children.Add(scroll);
             var content=new StackPanel();scroll.Content=content;
             var stage=new Grid();stage.Children.Add(image);stage.Children.Add(overlay);image.Source=original;
             overlay.Children.Add(shade);overlay.Children.Add(outline);foreach(var handle in handles){handle.Width=14;handle.Height=14;handle.Fill=Brushes.White;handle.Stroke=new SolidColorBrush(Color.FromRgb(22,115,255));handle.StrokeThickness=2;overlay.Children.Add(handle);}
@@ -57,13 +56,13 @@ namespace FortsSetup {
             var footer=new DockPanel{Margin=new Thickness(0,14,0,0)};Grid.SetRow(footer,1);body.Children.Add(footer);
             var full=new Button{Style=Sheet.Style(owner,"Secondary"),Content=T("Оставить целиком","Keep full image"),HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetAutomationId(full,"KeepFullImage");footer.Children.Add(full);
             var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};DockPanel.SetDock(actions,Dock.Right);footer.Children.Add(actions);
-            var cancel=new Button{Style=Sheet.Style(owner,"Secondary"),Content=T("Отмена","Cancel"),IsCancel=true,Margin=new Thickness(0,0,10,0)};actions.Children.Add(cancel);
+            var cancel=new Button{Style=Sheet.Style(owner,"Secondary"),Content=T("Отмена","Cancel"),IsCancel=true,Margin=new Thickness(0,0,10,0)};actions.Children.Add(cancel);cancel.Click+=(s,e)=>Close();
             var apply=new Button{Style=Sheet.Style(owner,"Primary"),Content=T("Применить кадр","Apply crop"),IsDefault=true};AutomationProperties.SetAutomationId(apply,"ApplyCrop");actions.Children.Add(apply);
             full.Click+=(s,e)=>{UseOriginal=true;DialogResult=true;};apply.Click+=(s,e)=>{UseOriginal=false;DialogResult=true;};
             RefreshFrame();
         }
         Button SmallButton(Window owner,string text,string label){
-            var button=new Button{Style=Sheet.Style(owner,"Secondary"),Content=text,MinWidth=36,Height=34,Padding=new Thickness(8,0,8,0),ToolTip=label};AutomationProperties.SetName(button,label);return button;
+            var button=new Button{Style=Sheet.Style(owner,"Small"),Content=text,MinWidth=30,Padding=new Thickness(8,0,8,0),ToolTip=label};AutomationProperties.SetName(button,label);return button;
         }
         internal void SetZoom(double value){zoom=Math.Max(1,Math.Min(4,value));RefreshFrame();}
         void RefreshFrame(){

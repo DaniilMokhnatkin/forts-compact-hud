@@ -10,6 +10,221 @@ static class EngineTests {
     static void Reject(Action action, string text) { try { action(); } catch { Check(true, text); return; } throw new Exception(text); }
     static Dictionary<string,string> Snapshot(string path) { return Directory.GetFiles(path,"*",SearchOption.AllDirectories).Where(p => !p.Contains(Engine.BackupName)).ToDictionary(p => p.Substring(path.Length), Engine.Hash); }
     static bool Same(Dictionary<string,string> a, Dictionary<string,string> b) { return a.Count==b.Count && a.All(p => b.ContainsKey(p.Key) && b[p.Key]==p.Value); }
+    // A 64x64 uncompressed BGRA texture filled with one byte, so every test set is recognisable.
+    static byte[] CursorDds(byte fill) {
+        var data=new byte[128+64*64*4];
+        using(var w=new BinaryWriter(new MemoryStream(data))){
+            w.Write(0x20534444);w.Write(124);w.Write(0x100F);w.Write(64);w.Write(64);w.Write(256);
+            w.BaseStream.Position=76;w.Write(32);w.Write(0x41);w.Write(0);w.Write(32);
+            w.Write(0x00FF0000);w.Write(0x0000FF00);w.Write(0x000000FF);w.Write(unchecked((int)0xFF000000));w.Write(0x1000);
+        }
+        for(int i=128;i<data.Length;i++)data[i]=fill;
+        return data;
+    }
+    // roles: n = mouse_normal, l = mouse_link, p = mouse_pan.
+    static Options CursorSet(string id,string roles,byte fill) {
+        var o=new Options{Cursor=id,CursorColor="pink",CursorSize=70,CursorTextures=new Dictionary<string,byte[]>()};
+        foreach(char role in roles){int index="nlp".IndexOf(role);o.CursorTextures[Engine.CursorNames[index]]=CursorDds((byte)(fill+index));}
+        return o;
+    }
+    static void CursorChecks(string root) {
+        string game=Path.Combine(root,"build","native-cursor-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(game,@"data\ui\screens"));
+        Directory.CreateDirectory(Path.Combine(game,@"data\ui\textures"));
+        try {
+            File.WriteAllText(Path.Combine(game,"Forts.exe"),"test fixture");
+            foreach(string file in new[]{"hud.lua","transaction.lua"})File.Copy(Path.Combine(root,"original",file),Path.Combine(game,@"data\ui\screens",file));
+            File.Copy(Path.Combine(root,@"original\uisprites.lua"),Path.Combine(game,@"data\ui\uisprites.lua"));
+            foreach(string file in new[]{"mouse_target.dds","mouse_target_painted.dds"})File.Copy(Path.Combine(root,@"textures\vanilla",file),Path.Combine(game,@"data\ui\textures",file));
+            foreach(string file in Engine.CursorNames)File.WriteAllText(Path.Combine(game,@"data\ui\textures",file),"vanilla "+file);
+            var engine=new Engine(Path.Combine(root,"setup"));
+            var initial=Snapshot(game);
+            string backup=Path.Combine(game,Engine.BackupName),record=Path.Combine(backup,"cursor.json"),stateFile=Path.Combine(backup,"state.json");
+            string hudFile=Path.Combine(game,@"data\ui\screens\hud.lua");
+            var vanilla=Engine.CursorFiles.Select(file=>Engine.Hash(Path.Combine(game,file))).ToArray();
+            Func<int,string> now=i=>Engine.Hash(Path.Combine(game,Engine.CursorFiles[i]));
+            Func<string,int,string> art=(layout,i)=>Engine.Hash(engine.Payload(@"layouts\"+layout+@"\textures\"+Engine.CursorNames[i]));
+            Func<Options,int,bool> custom=(set,i)=>File.ReadAllBytes(Path.Combine(game,Engine.CursorFiles[i])).SequenceEqual(set.CursorTextures[Engine.CursorNames[i]]);
+            Func<Options,bool> whole=set=>Enumerable.Range(0,3).Where(i=>set.CursorTextures.ContainsKey(Engine.CursorNames[i])).All(i=>custom(set,i));
+            Func<bool> allVanilla=()=>Enumerable.Range(0,3).All(i=>now(i)==vanilla[i]);
+
+            Check(Engine.CursorFiles.SequenceEqual(new[]{@"data\ui\textures\mouse_normal.dds",@"data\ui\textures\mouse_link.dds",@"data\ui\textures\mouse_pan.dds"}),"cursor files are the game's three cursor textures");
+            Engine.ValidateCursor(CursorDds(1));Engine.ValidateCursor(File.ReadAllBytes(engine.Payload(@"crosshairs\duo_cross\mouse_target.dds")));
+            Check(true,"cursor validation accepts the BGRA header of the shipped crosshair textures");
+            var small=CursorDds(1);BitConverter.GetBytes(32).CopyTo(small,12);BitConverter.GetBytes(128).CopyTo(small,16);
+            var badMask=CursorDds(1);badMask[92]=1;
+            foreach(var bad in new byte[][]{null,new byte[16],CursorDds(1).Take(16511).ToArray(),CursorDds(1).Concat(new byte[1]).ToArray(),small,badMask,File.ReadAllBytes(engine.Payload(@"crosshairs\cross\mouse_target.dds"))}){
+                var texture=bad;Reject(()=>Engine.ValidateCursor(texture),"reject cursor texture of "+(texture==null?"nothing":texture.Length+" bytes")+" with a wrong layout");
+            }
+            Action<Action<Options>,string> invalid=(change,text)=>{var o=CursorSet("neon","nlp",10);change(o);Reject(()=>engine.Install(game,o,null),text);};
+            invalid(o=>o.CursorTextures=null,"reject a cursor set without textures");
+            invalid(o=>o.CursorTextures.Clear(),"reject an empty cursor set");
+            invalid(o=>o.Cursor="Neon-1","reject a cursor id outside a-z and underscore");
+            invalid(o=>o.Cursor="","reject an empty cursor id");
+            invalid(o=>o.Cursor=new string('a',33),"reject a cursor id longer than 32 characters");
+            invalid(o=>o.CursorTextures[@"..\mouse_normal.dds"]=CursorDds(1),"reject unknown cursor file names");
+            invalid(o=>o.CursorTextures["mouse_pan.dds"]=new byte[16512],"reject a broken texture inside a set");
+            invalid(o=>o.CursorColor="mauve","reject unknown cursor colours");
+            foreach(int size in new[]{45,72,105}){int value=size;invalid(o=>o.CursorSize=value,"reject cursor size "+value);}
+            Reject(()=>engine.Install(game,new Options(),null),"an empty selection is still rejected");
+            Check(Same(initial,Snapshot(game))&&!Directory.Exists(backup),"invalid cursor choices write nothing");
+            Check(engine.Status(game).Cursor==null&&!engine.Status(game).CursorInstalled&&engine.Status(game).CursorColor=="black"&&engine.Status(game).CursorSize==100,"a clean game reports no custom cursor");
+
+            var neon=CursorSet("neon","nlp",10);
+            engine.Install(game,neon,null);
+            var status=engine.Status(game);
+            Check(whole(neon)&&status.Cursor=="neon"&&status.CursorColor=="pink"&&status.CursorSize==70&&status.CursorInstalled&&status.HasBackup&&File.Exists(record),"a cursor-only operation installs the set and records it");
+            Check(Enumerable.Range(0,3).All(i=>Engine.Hash(Path.Combine(backup,Engine.CursorFiles[i]))==vanilla[i]),"original cursors are backed up before writing");
+            engine.Install(game,neon,null);
+            Check(whole(neon)&&Enumerable.Range(0,3).All(i=>Engine.Hash(Path.Combine(backup,Engine.CursorFiles[i]))==vanilla[i]),"reinstalling a set keeps the original backup");
+            engine.Install(game,new Options{Cursor="original"},null);
+            status=engine.Status(game);
+            Check(Same(initial,Snapshot(game))&&!File.Exists(record)&&status.Cursor==null&&!status.CursorInstalled,"original gives back the game's cursors and forgets the set");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(Same(initial,Snapshot(game)),"original without a custom cursor changes nothing");
+
+            // HUD first, cursor second. Zors ships its own normal and pan cursors, but no link cursor.
+            var zorsHud=new Options{Hud=true,Layout="zors",ClickThrough=false,Customization=new HudCustomization{Resources="center"}};
+            engine.Install(game,zorsHud,null);
+            Check(now(0)==art("zors",0)&&now(1)==vanilla[1]&&now(2)==art("zors",2),"Zors installs its own cursors while no custom set exists");
+            engine.Install(game,neon,null);
+            Check(whole(neon)&&engine.Status(game).Cursor=="neon"&&engine.Status(game).Layout=="zors","a custom set overrides the installed HUD's cursors");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(now(0)==art("zors",0)&&now(1)==vanilla[1]&&now(2)==art("zors",2)&&!engine.Status(game).CursorInstalled,"original brings back the cursors of the Zors HUD that stays installed");
+
+            var dot=CursorSet("dot","l",40);
+            engine.Install(game,neon,null);engine.Install(game,dot,null);
+            status=engine.Status(game);
+            Check(custom(dot,1)&&now(0)==art("zors",0)&&now(2)==art("zors",2)&&status.Cursor=="dot","a narrower set returns the other roles to the installed HUD");
+            engine.Install(game,new Options{Hud=true,Layout="compact"},null);
+            Check(custom(dot,1)&&now(0)==vanilla[0]&&now(2)==vanilla[2]&&engine.Status(game).Cursor=="dot","a HUD switch keeps the custom role and drops the old HUD's cursors");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(allVanilla(),"original after a HUD switch does not bring back the previous HUD's cursors");
+            engine.Install(game,neon,null);engine.Install(game,dot,null);
+            Check(custom(dot,1)&&now(0)==vanilla[0]&&now(2)==vanilla[2],"a narrower set returns the other roles to the originals");
+
+            // Cursor first, HUD second.
+            engine.Install(game,neon,null);
+            engine.Install(game,zorsHud,null);
+            Check(whole(neon)&&engine.Status(game).Cursor=="neon"&&engine.Status(game).Layout=="zors","installing Zors keeps the custom cursor");
+            foreach(string layout in new[]{"compact","grib","tactical","minimalist"}){
+                engine.Install(game,new Options{Hud=true,Layout=layout},null);
+                status=engine.Status(game);
+                Check(whole(neon)&&status.Cursor=="neon"&&status.Layout==layout,"switching the HUD to "+layout+" keeps the custom cursor");
+            }
+            engine.Install(game,new Options{Crosshair="cross",SkipIntro=true},null);
+            Check(whole(neon)&&engine.Status(game).Cursor=="neon","unrelated installs keep the custom cursor");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(Enumerable.Range(0,3).All(i=>now(i)==art("minimalist",i)),"original under Minimalist brings back its three cursors");
+            engine.Install(game,new Options{Hud=true,Layout="compact"},null);
+            Check(allVanilla(),"leaving Minimalist then removes the cursors it was given back");
+
+            // Both in one operation.
+            var both=CursorSet("dot","l",40);both.Hud=true;both.Layout="zors";
+            engine.Install(game,both,null);
+            Check(custom(both,1)&&now(0)==art("zors",0)&&now(2)==art("zors",2),"one operation takes the missing roles from the new HUD");
+            var over=CursorSet("neon","nlp",10);over.Hud=true;over.Layout="minimalist";
+            engine.Install(game,over,null);
+            Check(whole(over)&&engine.Status(game).Layout=="minimalist","a set installed with Minimalist overrides all its cursors");
+            engine.Install(game,new Options{Hud=true,Layout="zors",Cursor="original"},null);
+            Check(now(0)==art("zors",0)&&now(1)==vanilla[1]&&now(2)==art("zors",2)&&!File.Exists(record),"original with a HUD switch uses the new HUD's cursors");
+            engine.Install(game,neon,null);
+            engine.Install(game,new Options{Hud=true,Layout="compact",Cursor="original"},null);
+            Check(allVanilla()&&!engine.Status(game).CursorInstalled,"original with a switch to a HUD without cursors restores the originals");
+            Check(engine.Restore(game,null).Count==0&&Same(initial,Snapshot(game)),"full restore returns byte-identical originals after HUD and cursor mixes");
+
+            engine.Install(game,neon,null);
+            engine.Install(game,zorsHud,null);
+            Check(engine.Restore(game,null).Count==0&&Same(initial,Snapshot(game))&&!engine.Status(game).CursorInstalled&&engine.Status(game).Cursor==null,"full restore removes a custom cursor installed under a HUD");
+            engine.Install(game,zorsHud,null);engine.Install(game,neon,null);
+            Check(engine.Restore(game,null).Count==0&&Same(initial,Snapshot(game)),"full restore returns originals when the HUD came first");
+
+            // A cursor does not need a compatible HUD.
+            File.WriteAllText(hudFile,"another mod");
+            engine.Install(game,neon,null);
+            Check(whole(neon)&&!engine.Status(game).HudCompatible&&File.ReadAllText(hudFile)=="another mod","a cursor installs over an incompatible HUD without touching it");
+            engine.Restore(game,null);
+            File.Copy(Path.Combine(root,@"original\hud.lua"),hudFile,true);
+            Check(Same(initial,Snapshot(game)),"cursor-only restore returns originals");
+
+            // A HUD replaced outside the installer is not a source of cursor art.
+            engine.Install(game,zorsHud,null);engine.Install(game,neon,null);
+            File.WriteAllText(hudFile,"steam update");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(allVanilla()&&File.ReadAllText(hudFile)=="steam update","original ignores a HUD that was replaced outside the installer");
+            engine.Restore(game,null);
+            File.Copy(Path.Combine(root,@"original\hud.lua"),hudFile,true);
+            Check(Same(initial,Snapshot(game)),"restore after an external HUD change keeps the originals intact");
+
+            engine.Install(game,new Options{Hud=true,Layout="compact"},null);engine.Install(game,neon,null);
+            File.Copy(engine.Payload(@"layouts\zors\hud.lua"),hudFile,true);
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(engine.Status(game).Layout=="zors"&&allVanilla(),"original takes art only from a HUD this installer put there");
+            engine.Restore(game,null);
+            File.Copy(Path.Combine(root,@"original\hud.lua"),hudFile,true);
+            Check(Same(initial,Snapshot(game)),"restore after a hand-copied HUD keeps the originals intact");
+
+            // Rollback.
+            Directory.CreateDirectory(record);
+            Reject(()=>engine.Install(game,neon,null),"a failing cursor record write is reported");
+            Check(Same(initial,Snapshot(game))&&!File.Exists(stateFile),"a failure at the cursor record rolls back files and state");
+            Directory.Delete(record);
+            engine.Install(game,zorsHud,null);engine.Install(game,neon,null);
+            var before=Snapshot(game);string beforeState=File.ReadAllText(stateFile),beforeRecord=File.ReadAllText(record);
+            foreach(var attempt in new[]{CursorSet("dot","l",40),new Options{Cursor="original"}}){
+                var options=attempt;
+                foreach(int failAt in new[]{2,3,4}){
+                    int stop=failAt;
+                    Reject(()=>engine.Install(game,options,(step,total,text)=>{if(step==stop)throw new IOException("injected write failure");}),"injected failure at step "+stop+" while installing "+options.Cursor);
+                    Check(Same(before,Snapshot(game))&&File.ReadAllText(stateFile)==beforeState&&File.ReadAllText(record)==beforeRecord,"step "+stop+" failure of "+options.Cursor+" rolls back files and metadata");
+                }
+            }
+            string normalBackup=Path.Combine(backup,Engine.CursorFiles[1]);
+            byte[] goodBackup=File.ReadAllBytes(normalBackup);File.WriteAllText(normalBackup,"corrupt");
+            Reject(()=>engine.Install(game,new Options{Cursor="original"},null),"original rejects a corrupt cursor backup");
+            Check(Same(before,Snapshot(game))&&File.ReadAllText(record)==beforeRecord,"a corrupt cursor backup causes no partial change");
+            File.WriteAllBytes(normalBackup,goodBackup);
+
+            // Damaged metadata must not block anything.
+            foreach(string broken in new[]{"broken","null","{}","{\"id\":\"neon\",\"hashes\":{\"..\\\\x\":\"0\"}}","{\"id\":\"neon\",\"size\":\"big\",\"hashes\":7}"}){
+                File.WriteAllText(record,broken);status=engine.Status(game);
+                Check(status.Cursor==null&&status.CursorInstalled&&status.Layout=="zors","damaged cursor record is ignored: "+broken);
+            }
+            engine.Install(game,neon,null);
+            Check(engine.Status(game).Cursor=="neon","reinstalling repairs a damaged cursor record");
+
+            // Files changed by the player or Steam are never overwritten.
+            string normal=Path.Combine(game,Engine.CursorFiles[0]);
+            File.WriteAllText(normal,"changed by player");
+            status=engine.Status(game);
+            Check(status.Cursor==null&&status.CursorInstalled,"a changed file ends the set but the remaining cursor files are still reported");
+            engine.Install(game,new Options{Hud=true,Layout="minimalist"},null);
+            Check(File.ReadAllText(normal)=="changed by player"&&custom(neon,1)&&custom(neon,2),"a HUD install leaves a changed cursor file alone");
+            before=Snapshot(game);
+            Reject(()=>engine.Install(game,CursorSet("dot","nl",40),null),"a new set refuses to overwrite a changed cursor file");
+            Check(Same(before,Snapshot(game)),"the refused set leaves every file as it was");
+            engine.Install(game,new Options{Cursor="original"},null);
+            Check(File.ReadAllText(normal)=="changed by player"&&now(1)==art("minimalist",1)&&now(2)==art("minimalist",2)&&!engine.Status(game).CursorInstalled,"original keeps the changed file and gives the others the HUD's art");
+            Check(engine.Restore(game,null).Count==0&&File.ReadAllText(normal)=="changed by player","the released file is no longer managed by restore");
+            File.WriteAllText(normal,"vanilla mouse_normal.dds");
+            Check(Same(initial,Snapshot(game)),"everything else is back to the originals");
+            engine.Install(game,neon,null);File.WriteAllText(normal,"changed by player");
+            var skipped=engine.Restore(game,null);
+            Check(skipped.Count==1&&skipped[0]==Engine.CursorFiles[0]&&File.ReadAllText(normal)=="changed by player"&&now(1)==vanilla[1],"full restore skips a changed cursor file and restores the rest");
+
+            // Steam "verify files" puts the game's cursors back behind the installer's back.
+            File.WriteAllText(normal,"vanilla mouse_normal.dds");
+            Action verify=()=>{foreach(string name in Engine.CursorNames)File.WriteAllText(Path.Combine(game,@"data\ui\textures",name),"vanilla "+name);};
+            engine.Install(game,neon,null);verify();
+            status=engine.Status(game);
+            Check(status.Cursor==null&&!status.CursorInstalled,"verified files are no longer reported as a custom cursor");
+            var again=CursorSet("dot","nl",40);engine.Install(game,again,null);
+            Check(custom(again,0)&&custom(again,1)&&now(2)==vanilla[2],"a new set installs after Steam verified the files");
+            verify();engine.Install(game,zorsHud,null);
+            Check(now(0)==art("zors",0)&&now(2)==art("zors",2),"a HUD brings its cursors after Steam verified the files");
+            Check(engine.Restore(game,null).Count==0&&Same(initial,Snapshot(game)),"restore after a Steam verify returns byte-identical originals");
+        } finally {if(game.StartsWith(Path.Combine(root,"build")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))Directory.Delete(game,true);}
+    }
     public static int Main(string[] args) {
         string root=Path.GetFullPath(args[0]), game=Path.Combine(root,"build","native-test-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(game,"data","ui","screens"));
@@ -19,6 +234,7 @@ static class EngineTests {
             File.Copy(Path.Combine(root,"original","uisprites.lua"),Path.Combine(game,"data","ui","uisprites.lua"));
             Directory.CreateDirectory(Path.Combine(game,"data","ui","textures"));
             foreach (string file in new[]{"mouse_target.dds","mouse_target_painted.dds"}) File.Copy(Path.Combine(root,"textures","vanilla",file),Path.Combine(game,"data","ui","textures",file));
+            foreach (string file in Engine.CursorNames) File.WriteAllText(Path.Combine(game,"data","ui","textures",file),"vanilla "+file);
             string[] scalableTextures={"extinguisher","under_construction","under_construction_grey","repair","repair_grey","scrap","scrap_grey"};
             foreach(string name in scalableTextures)File.Copy(Path.Combine(root,@"setup\payload\icons\compact",name+".dds"),Path.Combine(game,@"data\ui\textures",name+".dds"));
             var engine=new Engine(Path.Combine(root,"setup"));
@@ -193,6 +409,7 @@ static class EngineTests {
             var beforeBadRestore=Snapshot(game);
             Reject(() => engine.Restore(game,null),"reject corrupt backup");
             Check(Same(beforeBadRestore,Snapshot(game)),"corrupt backup causes no partial restoration");
+            CursorChecks(root);
             Console.WriteLine(checks+" ENGINE CHECKS PASSED"); return 0;
         } catch(Exception e) { Console.Error.WriteLine(e); return 1; }
         finally { if (game.StartsWith(Path.Combine(root,"build")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)) Directory.Delete(game,true); }

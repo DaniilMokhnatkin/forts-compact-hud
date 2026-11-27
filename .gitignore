@@ -8,6 +8,7 @@ __pycache__/
 setup/app/.size-test.ps1
 setup/app/.probe.ps1
 setup/app/en.json
+setup/app/shaders/*.ps
 feedback-worker/node_modules/
 feedback-worker/.wrangler/
 feedback-worker/.dev.vars

@@ -1,0 +1,117 @@
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <!-- ===== title bar: window lights, section tabs ===== -->
+    <Border Height="52" VerticalAlignment="Top" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
+      <Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+          <StackPanel x:Name="Lights" Orientation="Horizontal" Background="Transparent" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button x:Name="CloseLight" Style="{StaticResource Light}" Background="#FF5F57" Content="M3.7,3.7 L8.3,8.3 M8.3,3.7 L3.7,8.3" AutomationProperties.Name="Закрыть" ToolTip="Закрыть"/>
+            <Button x:Name="MinLight" Style="{StaticResource Light}" Background="#FEBC2E" Content="M3,6 H9" AutomationProperties.Name="Свернуть" ToolTip="Свернуть"/>
+            <Button x:Name="ZoomLight" Style="{StaticResource Light}" Background="#28C840" Content="M3.5,8.5 L8.5,3.5" IsEnabled="False"/>
+          </StackPanel>
+          <TextBlock Text="Forts Setup" FontWeight="SemiBold" Margin="12,0,0,1" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <Border Background="#0DFFFFFF" CornerRadius="9" Padding="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Grid>
+            <Border x:Name="NavPill" Height="28" Width="0" HorizontalAlignment="Left" CornerRadius="7" Background="#26FFFFFF">
+              <Border.RenderTransform><TranslateTransform x:Name="NavPillY"/></Border.RenderTransform>
+            </Border>
+            <StackPanel x:Name="Nav" Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
+              <RadioButton x:Name="NavHud" Style="{StaticResource Nav}" Tag="HudPage" AutomationProperties.Name="HUD">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconHud}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="HUD" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="NavCross" Style="{StaticResource Nav}" Tag="CrossPage" AutomationProperties.Name="Прицел">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconScope}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Прицел" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="NavCursor" Style="{StaticResource Nav}" Tag="CursorPage" AutomationProperties.Name="Курсор">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconPointer}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Курсор" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="NavIcons" Style="{StaticResource Nav}" Tag="IconsPage" AutomationProperties.Name="Иконки">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconGrid}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Иконки" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="NavBackground" Style="{StaticResource Nav}" Tag="BackgroundPage" AutomationProperties.Name="Фон меню">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconPhoto}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.2" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Фон меню" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <Border Width="1" Height="16" Margin="6,0" Background="{StaticResource Hairline}"/>
+              <RadioButton x:Name="NavBackup" Style="{StaticResource Nav}" Tag="BackupPage" AutomationProperties.Name="Резервная копия" ToolTip="Игра и резервная копия">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource IconGame}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Игра" VerticalAlignment="Center"/>
+                  <Ellipse x:Name="UpdateDot" Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="5,0,0,6" VerticalAlignment="Center" Visibility="Collapsed"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="NavAbout" Style="{StaticResource Nav}" Tag="AboutPage" AutomationProperties.Name="О разработчике" ToolTip="О разработчике">
+                <Path Data="{StaticResource IconPerson}" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16"/>
+              </RadioButton>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- current values of the sections; shown as the chips in the action bar -->
+        <StackPanel Visibility="Collapsed">
+          <TextBlock x:Name="NavHudValue"/><TextBlock x:Name="NavCrossValue"/><TextBlock x:Name="NavCursorValue"/>
+          <TextBlock x:Name="NavIconsValue"/><TextBlock x:Name="NavBackgroundValue"/><TextBlock x:Name="NavBackupValue"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===== action bar: what will be installed, and the buttons ===== -->
+    <Border x:Name="FooterRule" Height="60" VerticalAlignment="Bottom" Background="{StaticResource Chrome}"
+            BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+      <Border.RenderTransform><TranslateTransform x:Name="DockY"/></Border.RenderTransform>
+      <Grid Margin="16,0">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid VerticalAlignment="Center" ClipToBounds="True">
+          <StackPanel x:Name="Loadout" Orientation="Horizontal"/>
+          <TextBlock x:Name="Summary" Visibility="Collapsed"/>
+          <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Danger}" TextWrapping="Wrap" Visibility="Collapsed"
+                     VerticalAlignment="Center" Background="{StaticResource Chrome}"/>
+        </Grid>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button x:Name="RestoreBtn" Style="{StaticResource Secondary}" Content="Вернуть оригинал" Margin="0,0,8,0"/>
+          <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Content="Установить" MinWidth="132" IsDefault="True"/>
+          <Button x:Name="BackBtn" Style="{StaticResource Secondary}" Content="Назад" Margin="0,0,8,0" Visibility="Collapsed"/>
+          <Button x:Name="DoneBtn" Style="{StaticResource Primary}" Content="Закрыть" Visibility="Collapsed"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- a new release: a card that slides in from the bottom right, over every section -->
+    <f:LiquidGlass x:Name="UpdateToast" Width="320" Radius="14" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                   Margin="0,0,16,72" Visibility="Collapsed" Tint="#E62A2A2F" FallbackFill="#2A2A2E" BlurRadius="30"
+                   Refraction="10" Bezel="12" ShadowEnabled="True" AutomationProperties.Name="Доступно обновление">
+      <f:LiquidGlass.RenderTransform><TranslateTransform/></f:LiquidGlass.RenderTransform>
+      <StackPanel Margin="16,14,16,14">
+        <TextBlock x:Name="ToastTitle" FontWeight="SemiBold"/>
+        <TextBlock x:Name="ToastNote" Text="Установить обновление сейчас?" FontSize="11.5" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+        <ProgressBar x:Name="ToastProgress" Minimum="0" Maximum="100" Margin="0,10,0,0" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+          <Button x:Name="ToastLater" Style="{StaticResource Secondary}" Content="Позже" Margin="0,0,8,0"/>
+          <Button x:Name="ToastUpdate" Style="{StaticResource Primary}" Content="Обновить" MinWidth="104"/>
+        </StackPanel>
+      </StackPanel>
+    </f:LiquidGlass>
+  </Grid>
+
+  <!-- sheets drop over the whole window -->
+  <Grid x:Name="SheetLayer" Visibility="Collapsed"/>
+  </Grid>
+</Window>

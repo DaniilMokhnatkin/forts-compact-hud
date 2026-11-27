@@ -1,0 +1,164 @@
+          <!-- ===== game, backup and the installer itself ===== -->
+          <ScrollViewer x:Name="BackupPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <StackPanel Width="680" HorizontalAlignment="Center" Margin="0,24,0,24">
+              <TextBlock Text="Игра и резервная копия" Style="{StaticResource PageTitle}"/>
+              <TextBlock Style="{StaticResource PageNote}" Text="Перед первой установкой файлы игры сохраняются. Кнопка «Вернуть оригинал» кладёт их обратно."/>
+
+              <TextBlock Text="Резервная копия" Style="{StaticResource Section}"/>
+              <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                <StackPanel>
+                  <Grid Margin="12,9">
+                    <TextBlock Text="Состояние" Style="{StaticResource RowTitle}"/>
+                    <TextBlock x:Name="BackupState" Foreground="{StaticResource SecondaryText}" HorizontalAlignment="Right"/>
+                  </Grid>
+                  <Border Style="{StaticResource RowLine}"/>
+                  <Grid Margin="12,9">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Где лежит" Style="{StaticResource RowTitle}"/>
+                    <TextBlock x:Name="BackupPath" Grid.Column="1" Foreground="{StaticResource SecondaryText}" HorizontalAlignment="Right"
+                               TextTrimming="CharacterEllipsis" Margin="24,0,0,0"/>
+                  </Grid>
+                  <Border Style="{StaticResource RowLine}"/>
+                  <Grid Margin="12,9">
+                    <TextBlock Text="Если игра обновилась" Style="{StaticResource RowTitle}"/>
+                    <TextBlock Text="новые файлы не трогаются" Foreground="{StaticResource SecondaryText}" HorizontalAlignment="Right"/>
+                  </Grid>
+                </StackPanel>
+              </f:Squircle>
+              <TextBlock Style="{StaticResource Footnote}"
+                         Text="Полностью чистый интерфейс вернёт и Steam: Свойства → Установленные файлы → Проверить целостность."/>
+
+              <TextBlock Text="Игра" Style="{StaticResource Section}"/>
+              <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                <Grid Margin="12,9">
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Папка игры" Style="{StaticResource RowTitle}"/>
+                    <TextBlock x:Name="GamePath" Style="{StaticResource RowNote}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <Button x:Name="ChangeFolder" Grid.Column="1" Style="{StaticResource Small}" Content="Изменить…" VerticalAlignment="Center"
+                          Margin="12,0,0,0" AutomationProperties.Name="Выбрать папку игры"/>
+                </Grid>
+              </f:Squircle>
+
+              <TextBlock Text="Установщик" Style="{StaticResource Section}"/>
+              <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                <StackPanel>
+                  <Grid Margin="12,8">
+                    <TextBlock Text="Язык" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                    <Border HorizontalAlignment="Right" Background="{StaticResource Fill}" CornerRadius="8" Padding="2">
+                      <Grid>
+                        <Border x:Name="LangPill" HorizontalAlignment="Left" Width="0" Height="22" CornerRadius="6" Background="#33FFFFFF">
+                          <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                        </Border>
+                        <StackPanel x:Name="LangPicker" Orientation="Horizontal">
+                          <RadioButton x:Name="LangRu" Style="{StaticResource LangSeg}" Content="RU" AutomationProperties.Name="Русский"/>
+                          <RadioButton x:Name="LangEn" Style="{StaticResource LangSeg}" Content="EN" AutomationProperties.Name="English"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </Grid>
+                  <Border Style="{StaticResource RowLine}"/>
+                  <StackPanel Margin="12,8">
+                    <Grid>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Обновления" Style="{StaticResource RowTitle}"/>
+                        <TextBlock x:Name="UpdateStatus" Style="{StaticResource StatusNote}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                      <Button x:Name="CheckUpdateBtn" Style="{StaticResource Small}" Content="Проверить обновления" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ProgressBar x:Name="UpdateProgress" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
+                    <f:Squircle x:Name="Update" Radius="8" Background="#210A7AFF" Padding="10,8" Margin="0,8,0,0" Visibility="Collapsed">
+                      <StackPanel>
+                        <DockPanel>
+                          <Button x:Name="UpdateLink" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Обновить"/>
+                          <TextBlock x:Name="UpdateText" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ProgressBar x:Name="UpdateDownload" Minimum="0" Maximum="100" Margin="0,8,0,0" Visibility="Collapsed"/>
+                        <TextBlock x:Name="UpdateDownloadStatus" FontSize="11" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                      </StackPanel>
+                    </f:Squircle>
+                  </StackPanel>
+                  <Border Style="{StaticResource RowLine}"/>
+                  <Grid Margin="12,8">
+                    <TextBlock Text="Нашёл ошибку?" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                    <Button x:Name="FeedbackBtn" Style="{StaticResource Small}" Content="Сообщить об ошибке" HorizontalAlignment="Right"/>
+                  </Grid>
+                </StackPanel>
+              </f:Squircle>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ===== about the developer ===== -->
+          <ScrollViewer x:Name="AboutPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <StackPanel Width="760" HorizontalAlignment="Center" Margin="0,24,0,24">
+              <f:Squircle Radius="12" Background="{DynamicResource Group}" ClipChild="True">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="272"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Image x:Name="AuthorAvatar" Width="272" Height="272" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Портрет Starkoff с ошейником и медалью"/>
+                  <StackPanel Grid.Column="1" Margin="28,20,24,20" VerticalAlignment="Center">
+                    <TextBlock Text="О разработчике" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+                    <TextBlock Text="Starkoff" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold"/>
+                    <TextBlock Text="Даниил" FontSize="14" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Автор Forts Setup и компактного HUD Starkoff" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                    <Button x:Name="AuthorLink" Style="{StaticResource Small}" Content="GitHub ↗" HorizontalAlignment="Left" Margin="0,16,0,0" AutomationProperties.Name="GitHub разработчика"/>
+                  </StackPanel>
+                </Grid>
+              </f:Squircle>
+              <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <TextBlock Text="Ещё для Forts" Style="{StaticResource Section}"/>
+                <TextBlock Grid.Column="2" Text="А ещё у меня есть крутой скриншотер!" Style="{StaticResource Section}"/>
+                <f:Squircle Grid.Row="1" Radius="10" Background="{DynamicResource Group}">
+                  <StackPanel Margin="14,12">
+                    <StackPanel Orientation="Horizontal">
+                      <Image x:Name="MatchroomIcon" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Matchroom Next"/>
+                      <TextBlock Text="Matchroom Next" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Программа для Forts: история матчей и рейтинг 1v1 по реплеям, твоя эффективность в каждом матче, аватарки и ники Steam, радар сильных игроков." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" MinHeight="68"/>
+                    <Button x:Name="MatchroomDownload" Style="{StaticResource Primary}" Content="Скачать последнюю версию" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                    <Button x:Name="MatchroomPage" Style="{StaticResource Link}" Content="Страница на GitHub" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"/>
+                    <ProgressBar x:Name="MatchroomProgress" Minimum="0" Maximum="100" Margin="0,10,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="MatchroomStatus" Style="{StaticResource StatusNote}"/>
+                  </StackPanel>
+                </f:Squircle>
+                <f:Squircle Grid.Row="1" Grid.Column="2" Radius="10" Background="{DynamicResource Group}">
+                  <StackPanel Margin="14,12">
+                    <StackPanel Orientation="Horizontal">
+                      <Image x:Name="KadrIcon" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Kadr"/>
+                      <TextBlock Text="Kadr" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Очень быстрый скриншотер на Rust: запись экрана, мгновенный перевод текста на экране, блюр важных данных. Помнит 25 последних снимков и 50 скопированных текстов, вызов по Win+V." Foreground="{StaticResource SecondaryText}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" MinHeight="68"/>
+                    <Button x:Name="KadrDownload" Style="{StaticResource Primary}" Content="Скачать Kadr" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                    <Button x:Name="KadrPage" Style="{StaticResource Link}" Content="Страница на GitHub" HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"/>
+                    <ProgressBar x:Name="KadrProgress" Minimum="0" Maximum="100" Margin="0,10,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="KadrStatus" Style="{StaticResource StatusNote}"/>
+                  </StackPanel>
+                </f:Squircle>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ===== working / done / error ===== -->
+          <StackPanel x:Name="WorkPage" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Width="420">
+            <Grid Width="68" Height="68" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="BadgeScale"/></Grid.RenderTransform>
+              <Ellipse x:Name="DoneCircle" Opacity="0" Fill="{DynamicResource Accent}"/>
+              <!-- dash lengths are in stroke widths: the check is ~39px = ~9.8 widths -->
+              <Path x:Name="DoneCheck" Data="M 21,35 L 30,44 L 47,25" Stroke="White" StrokeThickness="4"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    StrokeDashArray="11 11" StrokeDashOffset="11"/>
+              <Ellipse x:Name="ErrorCircle" Fill="{StaticResource Danger}" Visibility="Collapsed"/>
+              <TextBlock x:Name="ErrorMark" Text="!" Foreground="White" FontSize="32" FontWeight="Bold"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </Grid>
+            <TextBlock x:Name="WorkTitle" Text="Устанавливаю…" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+            <TextBlock x:Name="WorkText" Style="{StaticResource PageNote}" TextAlignment="Center" Margin="0,8,0,0"/>
+            <Grid x:Name="Bar" Height="4" Margin="0,22,0,0">
+              <Border CornerRadius="2" Background="{StaticResource Fill}"/>
+              <Border x:Name="BarFill" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Width="0"/>
+            </Grid>
+          </StackPanel>

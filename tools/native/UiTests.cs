@@ -16,6 +16,8 @@ static class NativeUiTests {
     static void Pump(int ms){var frame=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(ms)};timer.Tick+=(s,e)=>{timer.Stop();frame.Continue=false;};timer.Start();Dispatcher.PushFrame(frame);}
     static void Wait(Func<bool> predicate){var watch=Stopwatch.StartNew();while(!predicate()){if(watch.ElapsedMilliseconds>20000)throw new TimeoutException("UI task timed out");Pump(10);}}
     static void Render(Window window,string file){window.UpdateLayout();var b=new RenderTargetBitmap((int)window.ActualWidth,(int)window.ActualHeight,96,96,PixelFormats.Pbgra32);b.Render(window);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create(file))png.Save(s);}
+    // Sheets live inside the main window, so their picture is the window with the sheet settled over it.
+    static void Render(SheetView sheet,string file){Pump(650);Render(sheet.OwnerWindow,file);}
     [STAThread] public static int Main(string[] args){
         string root=Path.GetFullPath(args[0]),game=Path.Combine(root,"build","native-ui-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(game,@"data\ui\screens"));
@@ -31,7 +33,7 @@ static class NativeUiTests {
             Check(c.Layout=="compact"&&c.Theme.Current=="default","startup stays Compact/neutral even with Zors installed");
             Check(c.Window.OwnedWindows.Count==0,"startup does not open gallery");
             double normalWidth=c.Window.ActualWidth,normalHeight=c.Window.ActualHeight,normalLeft=c.Window.Left,normalTop=c.Window.Top;
-            foreach(string nav in new[]{"NavHud","NavCross","NavIcons","NavBackground","NavBackup","NavAbout"}){c.UI<RadioButton>(nav).IsChecked=true;Pump(50);var scroll=(ScrollViewer)c.Window.FindName((string)c.UI<RadioButton>(nav).Tag);Check(scroll.ScrollableHeight<0.5,nav+" fits without unnecessary scrolling at the normal window size");Check(Math.Abs(c.Window.ActualWidth-normalWidth)<1&&Math.Abs(c.Window.ActualHeight-normalHeight)<1&&Math.Abs(c.Window.Left-normalLeft)<1&&Math.Abs(c.Window.Top-normalTop)<1,nav+" keeps the window size and position fixed");}
+            foreach(string nav in new[]{"NavHud","NavCross","NavCursor","NavIcons","NavBackground","NavBackup","NavAbout"}){c.UI<RadioButton>(nav).IsChecked=true;Pump(500);var scroll=(ScrollViewer)c.Window.FindName((string)c.UI<RadioButton>(nav).Tag);Check(scroll.ScrollableHeight<0.5,nav+" fits without unnecessary scrolling at the normal window size");Check(Math.Abs(c.Window.ActualWidth-normalWidth)<1&&Math.Abs(c.Window.ActualHeight-normalHeight)<1&&Math.Abs(c.Window.Left-normalLeft)<1&&Math.Abs(c.Window.Top-normalTop)<1,nav+" keeps the window size and position fixed");}
             c.UI<RadioButton>("NavHud").IsChecked=true;Pump(50);
 
             c.UI<RadioButton>("NavCross").IsChecked=true;Pump(400);c.Window.Height=600;Pump(100);c.UI<ScrollViewer>("CrossPage").ScrollToEnd();Pump(60);c.Window.UpdateLayout();
@@ -187,7 +189,7 @@ static class NativeUiTests {
             c.SelectLayout("zors");
             Check(c.UI<Button>("CustomizationBtn").Visibility==Visibility.Visible&&c.Selection().Customization!=null,"Zors offers resource placement settings");
             app.Dispatcher.BeginInvoke(new Action(()=>{
-                var zd=c.Window.OwnedWindows.OfType<CustomizationDialog>().Single();
+                var zd=SheetView.OpenSheets(c.Window).OfType<CustomizationDialog>().Single();
                 Check(zd.Title.Contains("Zors.o")&&zd.CardsChoice.Visibility==Visibility.Collapsed&&zd.BackgroundChoice.Visibility==Visibility.Collapsed,"Zors settings identify the theme and only expose resource placement");
                 zd.ResourcesChoice.SelectedIndex=0;Render(zd,Path.Combine(root,@"build\native-zors-corner.png"));
                 Check(zd.Value.Resources=="corner"&&zd.Value.Cards==80&&zd.Value.Hue==0&&!zd.Value.White,"Zors corner choice preserves the original styling");
@@ -250,11 +252,69 @@ static class NativeUiTests {
                 string raw=form.ReadAsStringAsync().GetAwaiter().GetResult();
                 Check(raw.Contains("name=\"description\"")&&raw.Contains("name=\"contact\"")&&raw.Contains("name=\"details\"")&&raw.Contains("name=\"screenshot\"")&&raw.Contains("filename=\"screenshot.png\""),"feedback serializes quoted multipart names and filename for Cloudflare");
             }
-            c.UI<RadioButton>("NavIcons").IsChecked=true;
+            // ---- cursor page ----
+            c.UI<RadioButton>("NavCursor").IsChecked=true;Pump(500);
+            Check(c.Selection().Cursor==null&&c.Selection().CursorTextures==null&&c.CursorChoice=="keep","cursor page changes nothing by default");
+            Check(c.UI<Panel>("CursorTiles").Children.Count>=CursorArt.Sets.Length+2,"every stock set, keep and own tiles are offered");
+            Check(c.UI<TextBlock>("CursorNote").Text.Contains("Zors")&&c.UI<TextBlock>("CursorAfterLabel").Text.StartsWith("От HUD")&&c.UI<Image>("CursorAfter").Source!=null,"keeping the cursor under Zors says the HUD brings its own and shows it");
+            Render(c.Window,Path.Combine(root,@"build\native-cursor-keep.png"));
+            foreach(var set in CursorArt.Sets){
+                c.SelectCursor(set.Id);var pick=c.Selection();
+                Check(pick.Cursor==set.Id&&pick.CursorTextures.Count==3&&pick.CursorTextures.Values.All(t=>t.Length==128+64*64*4),set.Id+" renders pointer, link and camera textures");
+            }
+            c.SelectCursor("tahoe");var tahoe=c.Selection().CursorTextures["mouse_normal.dds"];
+            c.UI<Slider>("CursorSizeSlider").Value=60;Check(c.Selection().CursorSize==60&&!c.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(tahoe),"cursor size changes the texture");
+            c.UI<Slider>("CursorSizeSlider").Value=100;
+            var swatch=c.UI<Panel>("CursorSwatches").Children.OfType<RadioButton>().Single(b=>(string)b.Tag=="green");swatch.IsChecked=true;
+            Check(c.Selection().CursorColor=="green"&&!c.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(tahoe),"cursor colour changes the texture");
+            Check(c.UI<Button>("InstallBtn").Content.ToString()=="Установить"&&c.UI<TextBlock>("Summary").Text.Contains("Курсор «"),"cursor choice appears in the summary");
+            c.SelectCursor("mushroom");Pump(600);
+            Check(c.UI<FrameworkElement>("CursorColourRow").Visibility==Visibility.Collapsed,"a set with fixed colours hides the swatches");
+            c.SelectCursor("tahoe");Check(c.Selection().CursorColor=="green","a set with fixed colours does not replace the colour the player picked");
+            c.SelectCursor("neon");Pump(700);Render(c.Window,Path.Combine(root,@"build\native-cursor-neon.png"));
+            var pointerPng=Path.Combine(game,"own-pointer.png");
+            {var visual=new DrawingVisual();using(var dc=visual.RenderOpen())dc.DrawGeometry(Brushes.Orange,new Pen(Brushes.Black,6),Geometry.Parse("M8,8 L8,180 L52,138 L84,208 L116,194 L84,126 L146,126 Z"));
+             var bmp=new RenderTargetBitmap(220,220,96,96,PixelFormats.Pbgra32);bmp.Render(visual);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using(var s=File.Create(pointerPng))png.Save(s);}
+            Check(c.SetCursorFile(CursorRole.Pointer,pointerPng),"an own PNG loads");
+            var mine=c.Selection();
+            Check(mine.Cursor=="custom"&&mine.CursorTextures.Count==1&&mine.CursorTextures.ContainsKey("mouse_normal.dds")&&mine.CursorSources.ContainsKey("mouse_normal.dds"),"own pointer replaces only the pointer");
+            var composed=CursorArt.FromDds(mine.CursorTextures["mouse_normal.dds"]);var composedPx=new byte[64*64*4];composed.CopyPixels(composedPx,64*4,0);
+            Check(Enumerable.Range(0,6).Any(x=>Enumerable.Range(0,6).Any(y=>composedPx[(y*64+x)*4+3]>128)),"own pointer tip lands on the game's click point");
+            Pump(700);Render(c.Window,Path.Combine(root,@"build\native-cursor-own.png"));
+            var bad=Path.Combine(game,"broken.cur");File.WriteAllBytes(bad,new byte[]{1,2,3,4,5,6,7,8});
+            Check(!c.SetCursorFile(CursorRole.Link,bad)&&c.UI<TextBlock>("CursorStatus").Text.Length>0&&c.Selection().CursorTextures.Count==1,"a damaged file is reported and changes nothing");
+            {var spot=new CursorHotspotDialog(c.Window,CursorArt.Load(pointerPng,CursorRole.Pointer),CursorRole.Pointer,false,100,WindowController.Bitmap(Path.Combine(root,@"setup\app\assets\scene.png")));
+             spot.Show();Pump(700);var auto=spot.Hotspot;spot.SetHotspot(new Point(60,60));Pump(60);Check(spot.Hotspot==new Point(60,60)&&auto!=spot.Hotspot,"click point can be moved");
+             spot.SetHotspot(new Point(219,219));Pump(60);Check(!spot.CanApply,"a click point that would leave an invisible cursor cannot be applied");
+             spot.SetHotspot(new Point(60,60));Pump(60);Check(spot.CanApply,"a usable click point can be applied again");
+             Render(c.Window,Path.Combine(root,@"build\native-cursor-hotspot.png"));spot.Close();Pump(500);}
+            Check(!SheetView.OpenSheets(c.Window).Any()&&c.UI<Grid>("SheetLayer").Children.Count==0,"closed sheets leave nothing over the window");
+            c.ClearCursorFile(CursorRole.Pointer);Check(c.Selection().Cursor==null,"removing the only own file leaves the game cursor");
+            if(CursorArt.WindowsSchemeFiles().Count>0){
+                c.SelectCursor("windows");var win=c.Selection();Check(win.Cursor=="windows"&&win.CursorTextures.Count>=1,"the current Windows cursors can be taken into the game");
+                Pump(700);Render(c.Window,Path.Combine(root,@"build\native-cursor-windows.png"));
+            }
+            c.SelectCursor("keep");Pump(400);c.UI<Slider>("CursorSizeSlider").Value=100;
+            if(!Motion.Reduced&&SystemParameters.ClientAreaAnimation){
+                var files=c.UI<FrameworkElement>("CursorFiles");
+                c.SelectCursor("custom");Pump(900);double open=files.ActualHeight;
+                c.SelectCursor("keep");Pump(90);double closing=files.MaxHeight;
+                c.SelectCursor("custom");double reversed=files.MaxHeight;
+                Check(open>100&&closing<open&&!Double.IsInfinity(reversed)&&Math.Abs(reversed-closing)<2,"a section reversed while closing springs back from where it is");
+                c.SelectCursor("keep");Pump(900);c.SelectCursor("custom");Pump(280);
+                Check(files.MaxHeight>open*0.6,"a section opened again slides to its full height");
+                c.SelectCursor("keep");Pump(900);
+            }
+
+            c.SelectCursor("tahoe");
+            // The HUD theme must reach controls inside grouped boxes, not only the bare ones.
+            c.UI<RadioButton>("NavIcons").IsChecked=true;Pump(700);
+            var intro=c.UI<CheckBox>("IntroSwitch");intro.ApplyTemplate();
+            Check(((SolidColorBrush)((Border)intro.Template.FindName("On",intro)).Background).Color==((SolidColorBrush)c.Window.Resources["Accent"]).Color&&((SolidColorBrush)c.Window.Resources["Accent"]).Color!=Color.FromRgb(10,122,255),"switches inside grouped boxes take the HUD theme colour");
             bool skinWarningShown=false;
             var skinWarningTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(20)};
             skinWarningTimer.Tick+=(s,e)=>{
-                var warning=c.Window.OwnedWindows.OfType<HudSkinWarningDialog>().FirstOrDefault();if(warning==null)return;
+                var warning=SheetView.OpenSheets(c.Window).OfType<HudSkinWarningDialog>().FirstOrDefault();if(warning==null)return;
                 skinWarningShown=true;skinWarningTimer.Stop();Render(warning,Path.Combine(root,@"build\native-default-skin-warning.png"));
                 Check(warning.IsVisible&&warning.Title.Contains("По умолчанию"),"required default-skin warning opens after HUD installation");
                 warning.Acknowledge.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -266,15 +326,38 @@ static class NativeUiTests {
             Check(c.UI<TextBlock>("WorkText").Text.Contains("Скин меню")&&HudSkinWarningDialog.Message(true,true,null,true).Contains("Menu Skin"),"Zors warning requires both Default HUD skin and Default menu background");
             Check(c.UI<TextBlock>("WorkTitle").Text=="Готово","native UI completes installation");
             Check(engine.Status(game).Layout=="zors","UI installs selected layout");
+            var withCursor=engine.Status(game);
+            Check(withCursor.Cursor=="tahoe"&&withCursor.CursorInstalled&&Engine.Hash(Path.Combine(game,@"data\ui\textures\mouse_normal.dds"))!=Engine.Hash(Path.Combine(root,@"setup\payload\layouts\zors\textures\mouse_normal.dds")),"the chosen cursor installs over the Zors cursor");
             c.Window.Close();
             var reduced=new WindowController(Path.Combine(root,"setup"),game,"en",true);reduced.Window.Show();Wait(()=>reduced.Ready!=null&&reduced.Ready.IsCompleted);reduced.SelectLayout("zors");
             Check(!((SolidColorBrush)reduced.Window.Resources["Accent"]).HasAnimatedProperties,"reduced motion applies theme immediately");
-            Check(reduced.UI<Button>("InstallBtn").Content.ToString()=="Next","English UI translated");
+            Check(reduced.UI<Button>("InstallBtn").Content.ToString()=="Install","English UI translated");
+            // The translation table is case-insensitive: a lower-case twin would silently rename a title.
+            var cursorNav=(StackPanel)reduced.UI<RadioButton>("NavCursor").Content;
+            Check(cursorNav.Children.OfType<TextBlock>().Any(t=>t.Text=="Cursor")&&reduced.UI<Panel>("CursorTiles").Children.OfType<RadioButton>().Any(t=>(string)t.Content=="Glass"),"English cursor page and its sets are translated");
+            reduced.SelectCursor("keep");
+            Check(reduced.UI<TextBlock>("CursorAfterLabel").Text=="Already in the game"&&reduced.UI<TextBlock>("CursorNote").Text=="The cursor already in the game stays","keep shows the custom cursor that is already in the game");
+            var back=reduced.UI<CheckBox>("RestoreCursorSwitch");back.IsChecked=true;back.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            var carried=new WindowController(Path.Combine(root,"setup"),game,"ru",true,reduced.Selection());carried.Window.Show();Wait(()=>carried.Ready!=null&&carried.Ready.IsCompleted);Pump(60);
+            Check(carried.UI<CheckBox>("RestoreCursorSwitch").IsChecked==true&&carried.Selection().Cursor=="original","a pending return of the game cursor survives a language switch");
+            carried.Window.Close();back.IsChecked=false;
             reduced.SelectLayout("grib");Check(reduced.UI<TextBlock>("HudTitle").Text.Contains("♂ True Grib Version ♂")&&reduced.UI<TextBlock>("LayoutText").Text.Contains("Skill not included")&&reduced.UI<TextBlock>("AfterLabel").Text.Contains("Mushroom"),"English Grib UI keeps the requested title and translates theme/cursor copy");
             Check(Engine.RequiresDefaultHudSkin("grib")&&Engine.RequiresDefaultHudSkin("zors")&&Engine.RequiresDefaultHudSkin("minimalist")&&Engine.RequiresDefaultHudSkin("tactical")&&!Engine.RequiresDefaultHudSkin("compact"),"default-skin requirement follows the installed HUD's supported skins");
             Check(HudSkinWarningDialog.Message(true).Contains("HUD Skin")&&HudSkinWarningDialog.Message(true).Contains("Default"),"default-skin warning has English instructions");
             Check(HudSkinWarningDialog.Message(false,false,"Firebird").Contains("Firebird")&&HudSkinWarningDialog.Message(false,false,"Firebird").Contains("совпадать"),"Starkoff warning names the selected skin and requires matching the game");
             {var warning=new HudSkinWarningDialog(reduced.Window,false,false,"Firebird");warning.Show();Pump(30);Render(warning,Path.Combine(root,@"build\native-starkoff-skin-warning.png"));warning.Close();}reduced.Window.Close();
+            {var news=new WindowController(Path.Combine(root,"setup"),game,"ru",true);news.Window.Show();Wait(()=>news.Ready!=null&&news.Ready.IsCompleted);Wait(()=>news.UI<Button>("CheckUpdateBtn").IsEnabled);
+             var toast=news.UI<FrameworkElement>("UpdateToast");Check(toast.Visibility!=Visibility.Visible,"no update card while the installer is current");
+             news.ShowUpdate(new Version(9,9,0));Pump(200);
+             var spot=toast.TranslatePoint(new Point(toast.ActualWidth,toast.ActualHeight),news.Window);
+             Check(toast.Visibility==Visibility.Visible&&news.UI<TextBlock>("ToastTitle").Text=="Доступна версия 9.9.0"&&spot.X>news.Window.ActualWidth-40&&spot.Y<=news.Window.ActualHeight-60,"a new release slides a card in at the bottom right, above the action bar");
+             Check(news.UI<FrameworkElement>("UpdateDot").Visibility==Visibility.Visible,"the Game section keeps its own update line");
+             Render(news.Window,Path.Combine(root,@"build\native-update-toast.png"));
+             news.ShowPage("WorkPage");Check(toast.Visibility!=Visibility.Visible,"the update card stays away during installation");
+             news.ShowPage("HudPage");Check(toast.Visibility==Visibility.Visible,"the update card returns afterwards");
+             news.UI<Button>("ToastLater").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));news.ShowUpdate(new Version(9,9,0));
+             Check(toast.Visibility!=Visibility.Visible&&news.UI<FrameworkElement>("UpdateDot").Visibility==Visibility.Visible,"\"Later\" hides the card until the next start and keeps the dot");
+             news.Window.Close();}
             var updater=new WindowController(Path.Combine(root,"setup"),game,"ru",true);updater.Window.Show();Wait(()=>updater.Ready!=null&&updater.Ready.IsCompleted);bool revealed=false;
             updater.CompleteSelfUpdate("Forts.Setup-1.8.4.exe",file=>{Check(updater.Window.IsVisible&&file=="Forts.Setup-1.8.4.exe","update helper starts before the old installer closes");revealed=true;});
             Check(revealed&&!updater.Window.IsVisible,"old installer closes after a successful update download");

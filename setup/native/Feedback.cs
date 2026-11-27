@@ -11,7 +11,6 @@ using System.Windows.Controls;
 using System.Windows.Automation;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shell;
 using Microsoft.Win32;
 
 namespace FortsSetup {
@@ -59,7 +58,7 @@ namespace FortsSetup {
             }
         }
     }
-    public sealed class FeedbackDialog:Window {
+    public sealed class FeedbackDialog:SheetView {
         public readonly TextBox Description,Contact;
         public readonly Button SendButton;
         readonly TextBlock status,attachment;
@@ -67,9 +66,9 @@ namespace FortsSetup {
         byte[] image;
         bool sending;
         string L(bool en,string ru,string eng){return en?eng:ru;}
-        public FeedbackDialog(Window owner,string root,string details,bool en){
-            Grid body;Button close;Sheet.Frame(this,owner,L(en,"Сообщить об ошибке","Report a bug"),L(en,"Отчёт и вложение будут отправлены разработчику.","Your report and attachment will be sent to the developer."),L(en,"Закрыть","Close"),out body,out close);
-            Width=520;SizeToContent=SizeToContent.Height;close.Click+=(s,e)=>Close();
+        public FeedbackDialog(Window owner,string root,string details,bool en):base(owner){
+            var body=Layout(L(en,"Сообщить об ошибке","Report a bug"),L(en,"Отчёт и вложение будут отправлены разработчику.","Your report and attachment will be sent to the developer."),L(en,"Закрыть","Close"));
+            Width=520;var close=CloseButton;
             var content=new StackPanel();body.Children.Add(content);
             var fields=new StackPanel();
             fields.Children.Add(Sheet.Caption(owner,L(en,"Что произошло и как повторить?","What happened and how can we reproduce it?"),new Thickness(2,0,0,6)));
@@ -79,7 +78,7 @@ namespace FortsSetup {
             content.Children.Add(Sheet.Group(owner,fields,new Thickness(16,14,16,16)));
             var row=new Grid();row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             preview=new Image{Stretch=Stretch.UniformToFill};
-            var thumb=new Border{Width=44,Height=44,CornerRadius=new CornerRadius(10),Background=Brushes.White,BorderBrush=(Brush)new BrushConverter().ConvertFrom("#1F000000"),BorderThickness=new Thickness(1),ClipToBounds=true,Margin=new Thickness(0,0,12,0)};
+            var thumb=new Border{Width=44,Height=44,CornerRadius=new CornerRadius(8),Background=Sheet.Colour("#14FFFFFF"),BorderBrush=Sheet.Res(owner,"Hairline"),BorderThickness=new Thickness(1),ClipToBounds=true,Margin=new Thickness(0,0,12,0)};
             var glyph=new TextBlock{Text="",FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),FontSize=18,Foreground=Sheet.Res(owner,"Tertiary"),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
             var thumbHost=new Grid();thumbHost.Children.Add(glyph);thumbHost.Children.Add(preview);thumb.Child=thumbHost;row.Children.Add(thumb);
             var info=new StackPanel{VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(info,1);row.Children.Add(info);
@@ -90,7 +89,7 @@ namespace FortsSetup {
             var add=new Button{Content=L(en,"Прикрепить","Attach"),Style=Sheet.Style(owner,"Secondary")};actions.Children.Add(add);
             var attachGroup=Sheet.Group(owner,row,new Thickness(14,12,14,12));attachGroup.Margin=new Thickness(0,12,0,0);content.Children.Add(attachGroup);
             remove.Click+=(s,e)=>{image=null;preview.Source=null;glyph.Visibility=Visibility.Visible;remove.Visibility=Visibility.Collapsed;attachment.Text=L(en,"PNG, JPG или WebP до 8 МБ","PNG, JPG or WebP up to 8 MB");};
-            add.Click+=(s,e)=>{var picker=new OpenFileDialog{Filter="Images|*.png;*.jpg;*.jpeg;*.webp",Multiselect=false};if(picker.ShowDialog(this)!=true)return;try{image=FeedbackClient.ImageBytes(picker.FileName);attachment.Text=Path.GetFileName(picker.FileName);remove.Visibility=Visibility.Visible;try{var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.StreamSource=new MemoryStream(image,false);b.EndInit();b.Freeze();preview.Source=b;glyph.Visibility=Visibility.Collapsed;}catch{preview.Source=null;glyph.Visibility=Visibility.Visible;}}catch{Status(L(en,"Выберите PNG, JPG или WebP до 8 МБ.","Select a PNG, JPG or WebP up to 8 MB."),true);}};
+            add.Click+=(s,e)=>{var picker=new OpenFileDialog{Filter="Images|*.png;*.jpg;*.jpeg;*.webp",Multiselect=false};if(picker.ShowDialog(OwnerWindow)!=true)return;try{image=FeedbackClient.ImageBytes(picker.FileName);attachment.Text=Path.GetFileName(picker.FileName);remove.Visibility=Visibility.Visible;try{var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.StreamSource=new MemoryStream(image,false);b.EndInit();b.Freeze();preview.Source=b;glyph.Visibility=Visibility.Collapsed;}catch{preview.Source=null;glyph.Visibility=Visibility.Visible;}}catch{Status(L(en,"Выберите PNG, JPG или WebP до 8 МБ.","Select a PNG, JPG or WebP up to 8 MB."),true);}};
             string endpoint=FeedbackClient.Endpoint(root);
             status=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(2,12,0,0),FontSize=12};content.Children.Add(status);
             if(endpoint==null)Status(L(en,"Автор сборки ещё не подключил отправку отчётов.","The build author has not enabled report delivery yet."),true);else status.Visibility=Visibility.Collapsed;
@@ -100,6 +99,6 @@ namespace FortsSetup {
             Closing+=(s,e)=>{if(sending)e.Cancel=true;};
             SendButton.Click+=async(s,e)=>{sending=true;SendButton.IsEnabled=false;add.IsEnabled=remove.IsEnabled=close.IsEnabled=cancel.IsEnabled=false;Description.IsReadOnly=Contact.IsReadOnly=true;Status(L(en,"Отправляю…","Sending…"),false);try{await FeedbackClient.Send(endpoint,Description.Text.Trim(),Contact.Text.Trim(),details,image);Status(L(en,"Отчёт отправлен. Спасибо!","Report sent. Thank you!"),false);SendButton.Visibility=Visibility.Collapsed;cancel.Content=L(en,"Закрыть","Close");}catch(IOException ex){Status(en?"Delivery failed. Try later. If the screenshot was already delivered, do not resend it.":ex.Message,true);}catch{Status(L(en,"Не удалось отправить. Проверьте сеть и повторите позже.","Could not send. Check your connection and try later."),true);}finally{sending=false;add.IsEnabled=remove.IsEnabled=close.IsEnabled=cancel.IsEnabled=true;Description.IsReadOnly=Contact.IsReadOnly=false;SendButton.IsEnabled=SendButton.Visibility==Visibility.Visible&&Description.Text.Trim().Length>=5;}};
         }
-        void Status(string text,bool error){status.Text=text;status.Visibility=Visibility.Visible;status.Foreground=(Brush)FindResource(error?"Danger":"SecondaryText");}
+        void Status(string text,bool error){status.Text=text;status.Visibility=Visibility.Visible;status.Foreground=Sheet.Res(OwnerWindow,error?"Danger":"SecondaryText");}
     }
 }

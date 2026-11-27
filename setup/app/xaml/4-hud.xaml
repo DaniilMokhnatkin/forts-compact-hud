@@ -1,0 +1,92 @@
+          <!-- ===== HUD ===== -->
+          <ScrollViewer x:Name="HudPage" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <Grid Margin="16,14,16,14" VerticalAlignment="Top">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="832"/><ColumnDefinition Width="32"/><ColumnDefinition Width="304"/></Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <Border x:Name="HudFrame" Height="504" CornerRadius="12" ClipToBounds="True" AutomationProperties.Name="Выбранный HUD"
+                        Background="{StaticResource Well}">
+                  <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="468"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+                    <Border x:Name="HudShot" Cursor="Hand"/>
+                    <!-- opaque, outside the screenshot -->
+                    <Border x:Name="PhotosBox" Grid.Row="1" Background="#1C1C1F" Padding="6,0">
+                      <DockPanel LastChildFill="True">
+                        <Button x:Name="FullScreenBtn" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Развернуть" AutomationProperties.Name="На весь экран"/>
+                        <Button x:Name="PhotoPrevious" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="{StaticResource IconChevronLeft}" AutomationProperties.Name="Предыдущий скриншот"/>
+                        <TextBlock x:Name="PhotoCount" DockPanel.Dock="Left" Text="1 / 1" MinWidth="40" TextAlignment="Center" FontSize="12" VerticalAlignment="Center"/>
+                        <Button x:Name="PhotoNext" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="{StaticResource IconChevronRight}" AutomationProperties.Name="Следующий скриншот"/>
+                        <Border x:Name="ShotCaptionBox" Visibility="Collapsed" Margin="10,0" VerticalAlignment="Center">
+                          <TextBlock x:Name="ShotCaption" Foreground="{StaticResource SecondaryText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                      </DockPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+                <StackPanel x:Name="LayoutPicker" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock x:Name="HudTitle" Text="HUD" Style="{StaticResource PageTitle}"/>
+                <TextBlock x:Name="LayoutTitle" Margin="0,10,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LayoutText" Style="{StaticResource PageNote}"/>
+                <Button x:Name="LayoutLink" Style="{StaticResource Link}" Content="Мастерская Steam" FontSize="12" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="Collapsed"/>
+
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,14,0,0">
+                  <StackPanel>
+                    <Grid Margin="12,9">
+                      <StackPanel Margin="0,0,48,0">
+                        <TextBlock Text="Установить HUD" Style="{StaticResource RowTitle}"/>
+                        <TextBlock x:Name="HudNote" Style="{StaticResource RowNote}"/>
+                      </StackPanel>
+                      <CheckBox x:Name="HudSwitch" Style="{StaticResource Switch}" IsChecked="True" HorizontalAlignment="Right"
+                                VerticalAlignment="Center" AutomationProperties.Name="Установить HUD"/>
+                    </Grid>
+                    <Border x:Name="SkinSep" Style="{StaticResource RowLine}"/>
+                    <StackPanel x:Name="SkinRow" Margin="12,9">
+                      <TextBlock Text="Скин HUD в игре" Style="{StaticResource RowTitle}"/>
+                      <TextBlock x:Name="SkinNote" Text="Кнопки рисуются под выбранный скин" Style="{StaticResource RowNote}"/>
+                      <StackPanel x:Name="Skins" Orientation="Horizontal" Margin="-4,6,0,0" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <Grid Margin="12,9">
+                      <StackPanel Margin="0,0,48,0">
+                        <TextBlock Text="Строительство сквозь прозрачный HUD" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Выключи, чтобы прозрачная область HUD блокировала мышь" Style="{StaticResource RowNote}"/>
+                      </StackPanel>
+                      <CheckBox x:Name="ClickThroughSwitch" Style="{StaticResource Switch}" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Строительство сквозь прозрачный HUD"/>
+                    </Grid>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <StackPanel Margin="12,9">
+                      <TextBlock Text="Экран игры" Style="{StaticResource RowTitle}"/>
+                      <DockPanel Margin="0,3,0,0">
+                        <Ellipse x:Name="ScreenDot" Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,5,7,0" VerticalAlignment="Top"/>
+                        <TextBlock x:Name="ScreenText" Text="—" Style="{StaticResource RowNote}" Margin="0"/>
+                      </DockPanel>
+                    </StackPanel>
+                  </StackPanel>
+                </f:Squircle>
+
+                <Button x:Name="CustomizationBtn" Content="Настроить HUD" Style="{StaticResource Secondary}" Margin="0,10,0,0" AutomationProperties.Name="Настроить HUD"/>
+
+                <f:Squircle x:Name="ZorsWarn" Radius="10" Background="#1FFF9F0A" Margin="0,10,0,0" Padding="12,10" Visibility="Collapsed">
+                  <StackPanel>
+                    <TextBlock Text="Скины в игре" FontWeight="SemiBold" FontSize="12" Foreground="#FFC56B"/>
+                    <TextBlock x:Name="ZorsHudText" Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="ZorsMenuText" Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </f:Squircle>
+                <f:Squircle x:Name="MiniWarn" Radius="10" Background="#1FFF9F0A" Margin="0,10,0,0" Padding="12,10" Visibility="Collapsed">
+                  <StackPanel>
+                    <TextBlock Text="Известные проблемы (от автора)" FontWeight="SemiBold" FontSize="12" Foreground="#FFC56B"/>
+                    <TextBlock x:Name="MiniSkin" Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    <TextBlock Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Text="• В редакторе карт нет вкладок внизу."/>
+                    <TextBlock Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Text="• Скорее всего работает только на 16:9."/>
+                    <TextBlock Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Text="• Обновление игры может сбросить интерфейс — поставь заново."/>
+                    <TextBlock Foreground="#E6C9A0" FontSize="11.5" TextWrapping="Wrap" Text="• Новые значки (в т. ч. рейтинговые) не видны, пока автор не обновит мод."/>
+                  </StackPanel>
+                </f:Squircle>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

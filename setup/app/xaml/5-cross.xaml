@@ -1,0 +1,78 @@
+          <!-- ===== crosshair ===== -->
+          <ScrollViewer x:Name="CrossPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <Grid Margin="16,14,16,14" VerticalAlignment="Top">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="832"/><ColumnDefinition Width="32"/><ColumnDefinition Width="304"/></Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <Grid x:Name="CrossView" Height="468">
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="2"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <f:Squircle Radius="12" ClipChild="True" Background="{StaticResource Well}">
+                    <Grid>
+                      <Image x:Name="SceneBefore" Stretch="UniformToFill"/>
+                      <Image x:Name="BeforeImage" Width="64" Height="64" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                             AutomationProperties.Name="Стандартный прицел"/>
+                      <Border Style="{StaticResource Chip}"><TextBlock Text="Было" Foreground="White" FontSize="11.5"/></Border>
+                    </Grid>
+                  </f:Squircle>
+                  <f:Squircle Grid.Column="2" Radius="12" ClipChild="True" Background="{StaticResource Well}">
+                    <Grid>
+                      <Grid x:Name="CrossAfterStage">
+                        <Image x:Name="SceneAfter" Stretch="UniformToFill"/>
+                        <Image x:Name="AfterImage" Width="128" Height="128" RenderOptions.BitmapScalingMode="HighQuality"
+                               RenderTransformOrigin="0.5,0.5" AutomationProperties.Name="Новый прицел">
+                          <Image.RenderTransform><ScaleTransform x:Name="AfterScale"/></Image.RenderTransform>
+                        </Image>
+                      </Grid>
+                      <f:LiquidGlass x:Name="SceneGlass" Radius="9" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                        <Grid Margin="2">
+                          <Border x:Name="ScenePill" HorizontalAlignment="Left" Width="0" Height="22" CornerRadius="6" Background="#3DFFFFFF">
+                            <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                          </Border>
+                          <StackPanel x:Name="Scenes" Orientation="Horizontal"/>
+                        </Grid>
+                      </f:LiquidGlass>
+                      <Border Style="{StaticResource Chip}"><TextBlock x:Name="AfterLabel" Text="Станет" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/></Border>
+                    </Grid>
+                  </f:Squircle>
+                </Grid>
+                <ScrollViewer x:Name="CrossTilesScroll" Style="{StaticResource InnerScroll}" Height="156" Margin="0,12,0,0">
+                  <UniformGrid x:Name="Tiles" Columns="11" Margin="0,0,12,0" VerticalAlignment="Top" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </ScrollViewer>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Прицел" Style="{StaticResource PageTitle}"/>
+                <TextBlock Style="{StaticResource PageNote}" Text="Выбери вариант, цвет и размер. Слева — стандартный прицел игры."/>
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,14,0,0">
+                  <StackPanel>
+                    <Grid Margin="12,9">
+                      <StackPanel Margin="0,0,48,0">
+                        <TextBlock Text="Заменить прицел" Style="{StaticResource RowTitle}"/>
+                        <TextBlock x:Name="CrossNote" Text="Вместо большого круглого" Style="{StaticResource RowNote}"/>
+                      </StackPanel>
+                      <CheckBox x:Name="CrossSwitch" Style="{StaticResource Switch}" IsChecked="True" HorizontalAlignment="Right"
+                                VerticalAlignment="Center" AutomationProperties.Name="Менять прицел"/>
+                    </Grid>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <Grid x:Name="ColourControls" Margin="12,9,12,5">
+                      <StackPanel>
+                        <TextBlock Text="Цвет" Style="{StaticResource RowTitle}"/>
+                        <StackPanel x:Name="Swatches" Orientation="Horizontal" Margin="-3,6,0,0" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <Grid x:Name="SizeControls" Margin="12,9">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <TextBlock Text="Размер" Style="{StaticResource RowTitle}"/>
+                      <TextBlock x:Name="SizeValue" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryText}"/>
+                      <Slider x:Name="SizeSlider" Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource SizeRange}"
+                              Minimum="50" Maximum="200" Value="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                              SmallChange="5" LargeChange="10"
+                              AutomationProperties.Name="Размер прицела в процентах" ToolTip="От 50 до 200%. Стрелки: шаг 5%."/>
+                    </Grid>
+                  </StackPanel>
+                </f:Squircle>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

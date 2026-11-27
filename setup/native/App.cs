@@ -10,9 +10,9 @@ using System.Linq;
 
 [assembly:AssemblyTitle("Forts Setup")]
 [assembly:AssemblyProduct("Forts Setup")]
-[assembly:AssemblyDescription("Native HUD and crosshair installer for Forts")]
-[assembly:AssemblyVersion("1.19.1.0")]
-[assembly:AssemblyFileVersion("1.19.1.0")]
+[assembly:AssemblyDescription("Native HUD, crosshair and cursor installer for Forts")]
+[assembly:AssemblyVersion("1.20.0.0")]
+[assembly:AssemblyFileVersion("1.20.0.0")]
 namespace FortsSetup {
     public static class EmbeddedPack {
         public static string Extract() {
@@ -50,10 +50,11 @@ namespace FortsSetup {
                 // Older versions kept installation receipts but had no selection profile.
                 if(selection==null&&Engine.IsGame(game))try{
                     var installed=new Engine(pack).Status(game);
-                    if(installed.HudInstalled||installed.Crosshair!=null)selection=new Options{
+                    if(installed.HudInstalled||installed.Crosshair!=null||installed.Cursor!=null)selection=new Options{
                         Hud=installed.HudInstalled,Layout=installed.Layout??"compact",Skin=installed.Skin??"dlc3",
                         ClickThrough=installed.ClickThrough,Crosshair=installed.Crosshair,Color=installed.Color,
-                        Size=installed.Size,Customization=installed.Customization,Icons=installed.Icons,IconSizes=installed.IconSizes,SkipIntro=installed.SkipIntro};
+                        Size=installed.Size,Customization=installed.Customization,Icons=installed.Icons,IconSizes=installed.IconSizes,SkipIntro=installed.SkipIntro,
+                        CursorColor=installed.CursorColor,CursorSize=installed.CursorSize,Cursor=CursorArt.Sets.Any(c=>c.Id==installed.Cursor)?installed.Cursor:null};
                 }catch(Exception e){System.Diagnostics.Trace.WriteLine("Read installed preferences: "+e.Message);}
                 var controller=new WindowController(pack,game,language,args.Any(a=>a.TrimStart('-').Equals("NoMotion",StringComparison.OrdinalIgnoreCase)),selection,preferences);
                 controller.PreferredPage=saved==null?null:saved.Page;
@@ -62,7 +63,8 @@ namespace FortsSetup {
             } catch(Exception e){MessageBox.Show(e.Message,"Forts Setup",MessageBoxButton.OK,MessageBoxImage.Error);return 1;}
         }
     }
-    static class Glass {
+    // Rounded Windows 11 corners and a custom caption: the window draws its own traffic lights.
+    static class WindowFrame {
         [StructLayout(LayoutKind.Sequential)] struct Margins {public int L,R,T,B;}
         [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
         [DllImport("dwmapi.dll")]static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd,ref Margins margins);
@@ -75,7 +77,9 @@ namespace FortsSetup {
             SetWindowPos(hwnd,IntPtr.Zero,0,0,0,0,0x37); // refresh non-client frame without moving/activating
             HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor=System.Windows.Media.Colors.Transparent;
             var m=new Margins{L=-1,R=-1,T=-1,B=-1};DwmExtendFrameIntoClientArea(hwnd,ref m);
-            int value=2;DwmSetWindowAttribute(hwnd,33,ref value,4);value=3;DwmSetWindowAttribute(hwnd,38,ref value,4);
+            int value=2;DwmSetWindowAttribute(hwnd,33,ref value,4);
+            // dark frame: immersive dark mode, and a hairline border instead of the accent one (COLORREF)
+            value=1;DwmSetWindowAttribute(hwnd,20,ref value,4);value=0x00333030;DwmSetWindowAttribute(hwnd,34,ref value,4);
         }
     }
 }

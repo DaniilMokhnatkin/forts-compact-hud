@@ -1,0 +1,36 @@
+          <!-- ===== world action icons. Rows follow Engine.IconIds. ===== -->
+          <ScrollViewer x:Name="IconsPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <Grid Margin="16,14,16,14" VerticalAlignment="Top">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="832"/><ColumnDefinition Width="32"/><ColumnDefinition Width="304"/></Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <f:Squircle Radius="12" ClipChild="True" Background="{StaticResource Well}" Height="468">
+                  <Grid>
+                    <Image x:Name="IconScene" Stretch="UniformToFill"/>
+                    <StackPanel x:Name="IconPreview" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                </f:Squircle>
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0" Padding="0,0,0,4">
+                  <StackPanel x:Name="IconRows"/>
+                </f:Squircle>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Иконки и запуск" Style="{StaticResource PageTitle}"/>
+                <TextBlock Style="{StaticResource PageNote}" Text="Настрой вид значков над фортом."/>
+                <Button x:Name="IconsReset" Style="{StaticResource Secondary}" Content="Вернуть всем 100%" Margin="0,14,0,0"/>
+                <TextBlock Text="Запуск игры" Style="{StaticResource Section}"/>
+                <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                  <Grid Margin="12,9">
+                    <StackPanel Margin="0,0,48,0">
+                      <TextBlock Text="Пропускать заставку" Style="{StaticResource RowTitle}"/>
+                      <TextBlock x:Name="IntroNote" Text="Логотипы при запуске Forts" Style="{StaticResource RowNote}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="IntroSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                              AutomationProperties.Name="Пропускать заставку"/>
+                  </Grid>
+                </f:Squircle>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

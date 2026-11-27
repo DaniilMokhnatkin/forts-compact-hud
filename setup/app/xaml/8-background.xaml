@@ -1,0 +1,72 @@
+          <!-- ===== menu background ===== -->
+          <ScrollViewer x:Name="BackgroundPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
+            <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
+            <Grid Margin="16,14,16,14" VerticalAlignment="Top">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="832"/><ColumnDefinition Width="32"/><ColumnDefinition Width="304"/></Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <f:Squircle Radius="12" ClipChild="True" Background="{StaticResource Well}" Height="468">
+                  <Grid>
+                    <TextBlock Text="Не выбрано" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Tertiary}"/>
+                    <Image x:Name="MenuBackgroundPreview" Stretch="Uniform"/>
+                    <Border Style="{StaticResource Chip}"><TextBlock Text="Главное меню" Foreground="White" FontSize="11.5"/></Border>
+                  </Grid>
+                </f:Squircle>
+                <UniformGrid x:Name="BackgroundPresets" Rows="1" Columns="3" Margin="-5,14,-5,0"/>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Свой фон Forts" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="Выбери картинку для главного меню. Для лобби и остальных экранов можно добавить отдельный фон без надписей." Style="{StaticResource PageNote}"/>
+
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,14,0,0">
+                  <StackPanel>
+                    <StackPanel Margin="12,9">
+                      <TextBlock Text="Главное меню" Style="{StaticResource RowTitle}"/>
+                      <TextBlock x:Name="MenuBackgroundName" Text="Без изменений" Style="{StaticResource RowNote}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                      <WrapPanel Margin="0,7,0,0">
+                        <Button x:Name="ChooseMenuBackground" Content="Выбрать…" Style="{StaticResource Small}" AutomationProperties.Name="Выбрать фон главного меню"/>
+                        <Button x:Name="CropMenuBackground" Content="Обрезать" Style="{StaticResource Small}" Margin="5,0,0,0" AutomationProperties.Name="Обрезать фон главного меню"/>
+                        <Button x:Name="ClearMenuBackground" Content="Убрать" Style="{StaticResource Small}" Margin="5,0,0,0" AutomationProperties.Name="Убрать выбранный фон главного меню"/>
+                      </WrapPanel>
+                    </StackPanel>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <StackPanel Margin="12,9">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                          <TextBlock Text="Лобби и другие экраны" Style="{StaticResource RowTitle}"/>
+                          <TextBlock x:Name="ScreensBackgroundName" Text="Без изменений" Style="{StaticResource RowNote}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Style="{StaticResource BackgroundThumb}">
+                          <Grid><TextBlock Text="Не выбрано" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10.5" Foreground="{StaticResource Tertiary}"/><Image x:Name="ScreensBackgroundPreview" Stretch="Uniform"/></Grid>
+                        </Border>
+                      </Grid>
+                      <WrapPanel Margin="0,7,0,0">
+                        <Button x:Name="ChooseScreensBackground" Content="Выбрать…" Style="{StaticResource Small}" AutomationProperties.Name="Выбрать фон остальных экранов"/>
+                        <Button x:Name="CropScreensBackground" Content="Обрезать" Style="{StaticResource Small}" Margin="5,0,0,0" AutomationProperties.Name="Обрезать фон остальных экранов"/>
+                        <Button x:Name="ClearScreensBackground" Content="Убрать" Style="{StaticResource Small}" Margin="5,0,0,0" AutomationProperties.Name="Убрать выбранный фон остальных экранов"/>
+                      </WrapPanel>
+                    </StackPanel>
+                    <Border Style="{StaticResource RowLine}"/>
+                    <Grid Margin="12,9">
+                      <StackPanel Margin="0,0,48,0">
+                        <TextBlock Text="Добавить логотип Forts" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Только для главного меню. Если логотип уже есть на картинке, не включай." Style="{StaticResource RowNote}"/>
+                      </StackPanel>
+                      <CheckBox x:Name="BackgroundLogoSwitch" Style="{StaticResource Switch}" IsChecked="False" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Добавить логотип Forts"/>
+                    </Grid>
+                  </StackPanel>
+                </f:Squircle>
+                <TextBlock x:Name="BackgroundStatus" Style="{StaticResource StatusNote}" Foreground="{StaticResource Danger}"/>
+                <TextBlock Text="PNG, JPG или BMP · без растягивания и потери краёв. Прозрачные области станут чёрными." Style="{StaticResource Footnote}"/>
+                <TextBlock Text="Применяется к обычным темам меню, включая DLC. Сезонные темы могут показывать свой фон. После установки перезапусти Forts." Style="{StaticResource Footnote}" Margin="2,4,2,0"/>
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0">
+                  <Grid Margin="12,9">
+                    <TextBlock Text="Вернуть сохранённые фоны" Style="{StaticResource RowTitle}" VerticalAlignment="Center" Margin="0,0,48,0"/>
+                    <CheckBox x:Name="RestoreBackgroundSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Вернуть сохранённые фоны"/>
+                  </Grid>
+                </f:Squircle>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

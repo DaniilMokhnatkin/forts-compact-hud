@@ -31,6 +31,21 @@ namespace FortsSetup {
         public bool BackgroundLogo;
         public Dictionary<string,int> Icons=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string,int> IconSizes=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+        // null leaves the cursor files alone, "original" restores them, any other id installs CursorTextures.
+        public string Cursor;
+        public string CursorColor="black";
+        public int CursorSize=100;
+        // Keyed by Engine.CursorNames; roles that are absent are left to the game or the HUD.
+        public Dictionary<string,byte[]> CursorTextures;
+        // UI-only artwork of a custom cursor, with the same keys.
+        public Dictionary<string,CursorSource> CursorSources;
+        // UI-only: the chosen tile (kept even when it has no files yet) and whether the colour is the player's.
+        public string CursorChoice;
+        public bool CursorColorChosen;
+    }
+    public sealed class CursorSource {
+        public byte[] Png;
+        public double HotX, HotY;
     }
     public sealed class PackStatus {
         public bool HudCompatible=true, HudInstalled, HasBackup, SkipIntro;
@@ -39,6 +54,11 @@ namespace FortsSetup {
         public string Layout, Skin, Crosshair, Color="white";
         public int Size=100;
         public HudCustomization Customization;
+        // Cursor is the installed set id while all of its files are in place. CursorInstalled stays true
+        // while any file taken over for a custom cursor differs from its original.
+        public string Cursor, CursorColor="black";
+        public int CursorSize=100;
+        public bool CursorInstalled;
         public Dictionary<string,int> Icons=Engine.IconIds.ToDictionary(k=>k,k=>100);
         public Dictionary<string,int> IconSizes=Engine.IconIds.ToDictionary(k=>k,k=>100);
     }
@@ -62,6 +82,18 @@ namespace FortsSetup {
             int width=BitConverter.ToInt32(data,16),height=BitConverter.ToInt32(data,12);
             if(width<1||height<1||width>2048||height>2048||data.Length!=128+width*height*4||BitConverter.ToInt32(data,0)!=0x20534444||BitConverter.ToInt32(data,4)!=124||BitConverter.ToInt32(data,80)!=0x41||BitConverter.ToInt32(data,84)!=0||BitConverter.ToInt32(data,88)!=32||BitConverter.ToInt32(data,92)!=0x00FF0000||BitConverter.ToInt32(data,96)!=0x0000FF00||BitConverter.ToInt32(data,100)!=0x000000FF||BitConverter.ToUInt32(data,104)!=0xFF000000)throw new ArgumentException("Некорректная текстура фона.");
         }
+        // The game's own cursors: 64x64 textures, written in the same uncompressed BGRA layout as the backgrounds.
+        public static readonly string[] CursorNames={"mouse_normal.dds","mouse_link.dds","mouse_pan.dds"};
+        public static readonly string[] CursorFiles=CursorNames.Select(n=>@"data\ui\textures\"+n).ToArray();
+        public static readonly string[] CursorColors={"black","white","blue","purple","pink","red","orange","yellow","green","cyan"};
+        public static bool IsCursorId(string id){return id!=null&&id!="original"&&Regex.IsMatch(id,@"\A[a-z_]{1,32}\z");}
+        public static bool IsCursorSize(int size){return size>=50&&size<=100&&size%5==0;}
+        public static void ValidateCursor(byte[] data) {
+            const string error="Некорректная текстура курсора.";
+            if(data==null||data.Length!=128+64*64*4||BitConverter.ToInt32(data,12)!=64||BitConverter.ToInt32(data,16)!=64)throw new ArgumentException(error);
+            try{ValidateBackground(data);}catch(ArgumentException){throw new ArgumentException(error);}
+        }
+        sealed class CursorRecord { public string id,color; public int size; public Dictionary<string,string> hashes; }
         public static bool CanCustomize(string layout){return layout=="compact"||layout=="tactical"||layout=="zors"||layout=="grib";}
         public static bool PreservesCrosshairColours(string id){return id=="zors"||id=="grib"||(id!=null&&(id.StartsWith("duo_",StringComparison.Ordinal)||id.StartsWith("neo_",StringComparison.Ordinal)));}
         public static bool RequiresDefaultHudSkin(string layout){return layout=="zors"||layout=="grib"||layout=="minimalist"||layout=="tactical";}
@@ -134,6 +166,18 @@ namespace FortsSetup {
             var state=ReadState(game);s.HasBackup=state.Count>0;
             s.MenuBackground=state.Values.Any(e=>e.owner=="background"&&Path.GetFileName(e.path)=="FE-MainMenu-BG.dds"&&Hash(SafePath(game,e.path))==e.installed);
             s.ScreensBackground=state.Values.Any(e=>e.owner=="background"&&Path.GetFileName(e.path)=="FE-AllScreens-BG.dds"&&Hash(SafePath(game,e.path))==e.installed);
+            s.CursorInstalled=state.Values.Any(e=>e.owner=="cursor"&&Hash(SafePath(game,e.path))!=(e.existed?e.original:null));
+            string cursorInfo=Path.Combine(game,BackupName,"cursor.json");
+            if(s.CursorInstalled&&File.Exists(cursorInfo)) {
+                try {
+                    var record=json.Deserialize<CursorRecord>(File.ReadAllText(cursorInfo));
+                    if(record!=null&&IsCursorId(record.id)&&record.hashes!=null&&record.hashes.Count>0&&record.hashes.All(p=>CursorNames.Contains(p.Key)&&p.Value!=null&&Hash(SafePath(game,@"data\ui\textures\"+p.Key))==p.Value)) {
+                        s.Cursor=record.id;
+                        if(CursorColors.Contains(record.color))s.CursorColor=record.color;
+                        if(IsCursorSize(record.size))s.CursorSize=record.size;
+                    }
+                } catch(Exception e) {Trace.WriteLine("Cursor record: "+e.Message);} // damaged metadata must not block the installer
+            }
             string hudNow=Hash(SafePath(game,@"data\ui\screens\hud.lua"));
             foreach(string layout in LayoutIds) if(hudNow!=null && hudNow==Hash(LayoutHud(layout)))s.Layout=layout;
             string profileFile=Path.Combine(game,BackupName,"hud-profile.json");
@@ -148,7 +192,7 @@ namespace FortsSetup {
                 string current=Hash(SafePath(game,f.Key)); StateEntry previous; state.TryGetValue(f.Key,out previous);
                 bool known=current!=null&&(current==f.Value||current==Hash(Payload(@"hud\"+f.Key))||(previous!=null&&current==previous.installed));
                 if(f.Key.EndsWith(@"screens\hud.lua")) known|=current!=null&&(OldHudHashes.Contains(current)||s.Layout!=null);
-                if(f.Key==@"data\ui\uisprites.lua") known|=current=="324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4";
+                if(f.Key==@"data\ui\uisprites.lua") known|=current=="324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4"||current=="91B9452ED98CDE89178020A2968DB719B8005E93F62C8D568A122F063475D96E";
                 if(!known)s.HudCompatible=false;
             }
             s.HudInstalled=s.Layout!=null;
@@ -232,8 +276,16 @@ namespace FortsSetup {
         }
         public void Install(string game,Options o,Action<int,int,string> progress) {
             CheckGame(game);
-            if(!o.Hud&&o.Crosshair==null&&o.Icons.Count==0&&o.IconSizes.Count==0&&!o.SkipIntro.HasValue&&o.MenuBackground==null&&o.ScreensBackground==null&&!o.RestoreBackground)throw new ArgumentException("Ничего не выбрано");
+            if(!o.Hud&&o.Crosshair==null&&o.Cursor==null&&o.Icons.Count==0&&o.IconSizes.Count==0&&!o.SkipIntro.HasValue&&o.MenuBackground==null&&o.ScreensBackground==null&&!o.RestoreBackground)throw new ArgumentException("Ничего не выбрано");
             ValidateBackground(o.MenuBackground);ValidateBackground(o.ScreensBackground);
+            // "original" only gives files back, so textures, colour and size matter for a new set alone.
+            bool newCursor=o.Cursor!=null&&o.Cursor!="original";
+            if(newCursor){
+                if(!IsCursorId(o.Cursor))throw new ArgumentException("Неизвестный набор курсоров.");
+                if(o.CursorTextures==null||o.CursorTextures.Count==0||o.CursorTextures.Keys.Any(k=>!CursorNames.Contains(k)))throw new ArgumentException("Некорректный список текстур курсора.");
+                foreach(var texture in o.CursorTextures.Values)ValidateCursor(texture);
+                if(!CursorColors.Contains(o.CursorColor)||!IsCursorSize(o.CursorSize))throw new ArgumentException("Недопустимые цвет или размер курсора.");
+            }
             if(o.RestoreBackground&&(o.MenuBackground!=null||o.ScreensBackground!=null))throw new ArgumentException("Выбери установку или возврат фона.");
             if(o.Hud&&!LayoutIds.Contains(o.Layout))throw new ArgumentException("Неизвестный HUD.");
             var customization=CanCustomize(o.Layout)&&o.Customization!=null?o.Customization.For(o.Layout):null;
@@ -306,16 +358,36 @@ namespace FortsSetup {
                 }
             }
             if(o.Crosshair!=null){string dir=CrossDir(o.Crosshair,o.Size);foreach(string rel in CrossFiles){string src=Path.Combine(dir,Path.GetFileName(rel));if(crossColor=="white")add(rel,src,"crosshair");else{string tint=Path.Combine(dir,"tint.dds");plan[rel]=new PlannedFile{Rel=rel,Bytes=Tint(File.ReadAllBytes(File.Exists(tint)?tint:Path.Combine(dir,"mouse_target.dds")),Colors[crossColor],100),Owner="crosshair"};}}cursor=o.Size;}
+            // A selected cursor set wins over the cursor art a HUD layout ships for the same files.
+            if(newCursor)foreach(var texture in o.CursorTextures){string rel=@"data\ui\textures\"+texture.Key;plan[rel]=new PlannedFile{Rel=rel,Bytes=texture.Value,Owner="cursor"};}
             const string configRel=@"data\db\constants_user.lua";string config=SafePath(game,configRel),before=File.Exists(config)?File.ReadAllText(config):"",after=ConfigText(before,cursor,o.SkipIntro);
             if(after!=before)plan[configRel]=new PlannedFile{Rel=configRel,Bytes=new UTF8Encoding(false).GetBytes(after),Owner="config"};
             foreach(var p in plan.Values){SafePath(game,p.Rel);if(p.Bytes==null&&!File.Exists(p.Source))throw new FileNotFoundException("Не хватает файла установщика.",p.Source);}
             var state=ReadState(game);
+            // A cursor file that is already back to its original (Steam "verify files") is no longer ours to guard.
+            foreach(var e in state.Values.Where(e=>e.owner=="cursor").ToArray()){
+                string now=Hash(SafePath(game,e.path));
+                if(e.existed?now==e.original:now==null)state.Remove(e.path);
+            }
             // A HUD may bundle menu art. Keep explicitly installed player backgrounds.
             foreach(var e in state.Values.Where(e=>e.owner=="background"))plan.Remove(e.path);
+            // Without a cursor choice an installed custom cursor stays, even under a HUD that ships its own.
+            if(o.Cursor==null)foreach(var e in state.Values.Where(e=>e.owner=="cursor"))plan.Remove(e.path);
+            else if(!o.Hud&&status.Layout!=null){
+                // Released cursor files get the art of the HUD that stays installed, not the vanilla one.
+                // (A HUD installed right now has already put its own files into the plan.)
+                StateEntry hud;
+                if(state.TryGetValue(@"data\ui\screens\hud.lua",out hud)&&hud.owner=="hud"&&Hash(SafePath(game,hud.path))==hud.installed)
+                    foreach(var e in state.Values.Where(e=>e.owner=="cursor"&&!plan.ContainsKey(e.path))){
+                        string own=Payload(@"layouts\"+status.Layout+@"\textures\"+Path.GetFileName(e.path));
+                        // A file changed outside the installer is released as it is, never overwritten.
+                        if(File.Exists(own)&&Hash(SafePath(game,e.path))==e.installed)add(e.path,own,"hud");
+                    }
+            }
             foreach(string skin in MenuSkins)foreach(var item in new[]{new {Name="FE-MainMenu-BG.dds",Data=menuTexture},new {Name="FE-AllScreens-BG.dds",Data=screensTexture}}){
                 if(item.Data!=null){string rel=@"data\ui\textures\menu_backgrounds\"+skin+"\\"+item.Name;plan[rel]=new PlannedFile{Rel=rel,Bytes=item.Data,Owner="background"};}
             }
-            var reverting=state.Values.Where(e=>((o.Hud&&e.owner=="hud")||(e.owner=="icons"&&iconTargets.Contains(e.path))||(o.RestoreBackground&&e.owner=="background"))&&!plan.ContainsKey(e.path)).ToArray();
+            var reverting=state.Values.Where(e=>((o.Hud&&e.owner=="hud")||(e.owner=="icons"&&iconTargets.Contains(e.path))||(o.RestoreBackground&&e.owner=="background")||(o.Cursor!=null&&e.owner=="cursor"))&&!plan.ContainsKey(e.path)).ToArray();
             foreach(var e in reverting.Where(e=>e.owner=="background"))if(Hash(SafePath(game,e.path))!=e.installed)throw new IOException("Файл изменился после установки: "+e.path+". Проверь файлы через Steam.");
             string backup=SafePath(game,BackupName);Directory.CreateDirectory(backup);
             var written=new List<KeyValuePair<string,byte[]>>();int step=0,total=plan.Count+reverting.Length+1;
@@ -337,6 +409,8 @@ namespace FortsSetup {
                 write(Path.Combine(backup,"state.json"),Encoding.UTF8.GetBytes(json.Serialize(state.Values.OrderBy(e=>e.path).ToArray())));
                 if(o.Hud)write(Path.Combine(backup,"hud-profile.json"),Encoding.UTF8.GetBytes(json.Serialize(new HudProfile{layout=o.Layout,hash=Hash(SafePath(game,@"data\ui\screens\hud.lua")),customization=customization,clickThrough=o.ClickThrough})));
                 if(o.Crosshair!=null)write(Path.Combine(backup,"crosshair.json"),Encoding.UTF8.GetBytes(json.Serialize(new{id=o.Crosshair,size=o.Size,color=crossColor,hash=Hash(SafePath(game,CrossFiles[0]))})));
+                if(o.Cursor=="original")write(Path.Combine(backup,"cursor.json"),null);
+                else if(newCursor)write(Path.Combine(backup,"cursor.json"),Encoding.UTF8.GetBytes(json.Serialize(new CursorRecord{id=o.Cursor,color=o.CursorColor,size=o.CursorSize,hashes=o.CursorTextures.Keys.ToDictionary(k=>k,k=>Hash(SafePath(game,@"data\ui\textures\"+k)))})));
                 if(iconTargets.Count>0){
                     // Keep opacity keys readable by previous installers.
                     foreach(var p in status.IconSizes.Where(p=>p.Value<100))status.Icons[p.Key+".size"]=p.Value;

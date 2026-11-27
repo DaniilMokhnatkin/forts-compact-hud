@@ -6,11 +6,9 @@ using System.Windows.Controls;
 using System.Windows.Automation;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using System.Windows.Shell;
-using System.Windows.Media.Effects;
 
 namespace FortsSetup {
-    public sealed class CustomizationDialog : Window {
+    public sealed class CustomizationDialog : SheetView {
         public HudCustomization Value {get;private set;}
         public readonly ComboBox ResourcesChoice,CardsChoice,BackgroundChoice;
         public readonly Slider HueSlider;
@@ -23,15 +21,15 @@ namespace FortsSetup {
         readonly bool english;
         readonly ImageSource resourceArt;
         string L(string ru,string en){return english?en:ru;}
-        public CustomizationDialog(Window owner,HudCustomization current,string layoutId,bool en,string assets=null) {
+        public CustomizationDialog(Window owner,HudCustomization current,string layoutId,bool en,string assets=null):base(owner) {
             layout=layoutId;english=en;Value=current.For(layoutId);
             if((layout=="zors"||layout=="grib")&&assets!=null)resourceArt=WindowController.Bitmap(Path.Combine(assets,layout+"_resource_corner.png"));
-            Grid root;Button close;Sheet.Frame(this,owner,L("Настройка HUD","Customize HUD")+" · "+(layoutId=="tactical"?L("Тактический","Tactical"):layoutId=="zors"?"Zors.o":layoutId=="grib"?"♂ True Grib Version ♂":"Starkoff"),L("Изменения применятся к игре после нажатия «Установить».","Changes apply to the game when you click Install."),L("Закрыть","Close"),out root,out close);
-            bool full=layoutId=="tactical";Width=720;Height=full?668:446;close.Click+=(s,e)=>Close();
+            var root=Layout(L("Настройка HUD","Customize HUD")+" · "+(layoutId=="tactical"?L("Тактический","Tactical"):layoutId=="zors"?"Zors.o":layoutId=="grib"?"♂ True Grib Version ♂":"Starkoff"),L("Изменения применятся к игре после нажатия «Установить».","Changes apply to the game when you click Install."),L("Закрыть","Close"));
+            bool full=layoutId=="tactical";Width=700;Height=full?628:440;
             foreach(var height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto})root.RowDefinitions.Add(new RowDefinition{Height=height});
             var controls=new Grid();controls.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(210)});controls.ColumnDefinitions.Add(new ColumnDefinition());
             var group=Sheet.Group(owner,controls,new Thickness(16,0,16,0));Grid.SetRow(group,0);root.Children.Add(group);
-            for(int i=0;i<5;i++){controls.RowDefinitions.Add(new RowDefinition{Height=new GridLength(48)});if(i<4){var line=Sheet.Separator(owner);Grid.SetRow(line,i);Grid.SetColumnSpan(line,2);controls.Children.Add(line);}}
+            for(int i=0;i<5;i++){controls.RowDefinitions.Add(new RowDefinition{Height=new GridLength(44)});if(i<4){var line=Sheet.Separator(owner);Grid.SetRow(line,i);Grid.SetColumnSpan(line,2);controls.Children.Add(line);}}
             ResourcesChoice=Combo(new[]{L("Справа внизу","Bottom right"),L("Над панелью по центру","Above the centre strip")},"ResourcesPosition");
             CardsChoice=Combo(new[]{L("65% — маленькие","65% — small"),L("80% — компактные","80% — compact"),L("100% — ванильные","100% — original")},"BuildCardSize");
             BackgroundChoice=Combo(new[]{L("0% — без фона","0% — transparent"),L("50% — полупрозрачный","50% — translucent"),L("100% — сплошной","100% — opaque")},"PanelOpacity");
@@ -46,16 +44,16 @@ namespace FortsSetup {
             if(!full){foreach(UIElement child in controls.Children)if(Grid.GetRow(child)>0)child.Visibility=Visibility.Collapsed;for(int r=1;r<5;r++)controls.RowDefinitions[r].Height=new GridLength(0);}
             var visual=new StackPanel{Margin=new Thickness(0,16,0,10)};Grid.SetRow(visual,1);root.Children.Add(visual);
             visual.Children.Add(Sheet.Caption(owner,L("Схема расположения и масштаба","Layout and scale diagram"),new Thickness(2,0,0,8)));var stage=new Border{CornerRadius=new CornerRadius(14),Child=new Viewbox{Stretch=Stretch.Uniform,Child=preview}};stage.SizeChanged+=(s,e)=>stage.Clip=new RectangleGeometry(new Rect(0,0,stage.ActualWidth,stage.ActualHeight),14,14);visual.Children.Add(stage);
-            visual.Children.Add(new TextBlock{Text=full?L("Оттенок меняет панели и кнопки. Текст и сигнальные цвета сохраняются.","Hue changes panels and buttons. Text and signal colours are preserved."):"",Foreground=Brushes.DimGray,FontSize=12,Margin=new Thickness(0,7,0,0)});
+            visual.Children.Add(new TextBlock{Text=full?L("Оттенок меняет панели и кнопки. Текст и сигнальные цвета сохраняются.","Hue changes panels and buttons. Text and signal colours are preserved."):"",Foreground=Sheet.Res(owner,"SecondaryText"),FontSize=11.5,Margin=new Thickness(0,7,0,0)});
             var footer=new DockPanel();Grid.SetRow(footer,2);root.Children.Add(footer);
             var reset=new Button{Style=(Style)owner.FindResource("Secondary"),Content=L("Сбросить","Reset"),HorizontalAlignment=HorizontalAlignment.Left};footer.Children.Add(reset);reset.Click+=(s,e)=>Set(new HudCustomization{Background=layout=="tactical"?100:0});
             var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};DockPanel.SetDock(actions,Dock.Right);footer.Children.Add(actions);
-            var cancel=new Button{Style=(Style)owner.FindResource("Secondary"),Content=L("Отмена","Cancel"),IsCancel=true,Margin=new Thickness(0,0,10,0)};actions.Children.Add(cancel);
+            var cancel=new Button{Style=(Style)owner.FindResource("Secondary"),Content=L("Отмена","Cancel"),IsCancel=true,Margin=new Thickness(0,0,10,0),MinWidth=104};actions.Children.Add(cancel);cancel.Click+=(s,e)=>Close();
             var apply=new Button{Style=(Style)owner.FindResource("Primary"),Content=L("Готово","Done"),IsDefault=true};AutomationProperties.SetAutomationId(apply,"ApplyCustomization");actions.Children.Add(apply);apply.Click+=(s,e)=>{Read();Value.Validate();DialogResult=true;};
             Set(Value);
             ResourcesChoice.SelectionChanged+=(s,e)=>Draw();CardsChoice.SelectionChanged+=(s,e)=>Draw();BackgroundChoice.SelectionChanged+=(s,e)=>Draw();HueSlider.ValueChanged+=(s,e)=>{WhiteChoice.IsChecked=false;Draw();};WhiteChoice.Checked+=(s,e)=>Draw();WhiteChoice.Unchecked+=(s,e)=>Draw();IndicatorsChoice.Checked+=(s,e)=>Draw();IndicatorsChoice.Unchecked+=(s,e)=>Draw();Draw();
         }
-        ComboBox Combo(string[] labels,string id){var combo=new ComboBox{Style=(Style)FindResource("TahoeCombo"),ItemsSource=labels,Height=34,VerticalAlignment=VerticalAlignment.Center};AutomationProperties.SetName(combo,id);AutomationProperties.SetAutomationId(combo,id);return combo;}
+        ComboBox Combo(string[] labels,string id){var combo=new ComboBox{Style=Sheet.Style(OwnerWindow,"TahoeCombo"),ItemsSource=labels,Height=30,VerticalAlignment=VerticalAlignment.Center};AutomationProperties.SetName(combo,id);AutomationProperties.SetAutomationId(combo,id);return combo;}
         void Set(HudCustomization value){ResourcesChoice.SelectedIndex=value.Resources=="corner"?0:1;CardsChoice.SelectedIndex=Array.IndexOf(new[]{65,80,100},value.Cards);BackgroundChoice.SelectedIndex=value.Background/50;HueSlider.Value=value.Hue;WhiteChoice.IsChecked=value.White;IndicatorsChoice.IsChecked=value.Indicators;Draw();}
         void Read(){Value.Resources=ResourcesChoice.SelectedIndex==0?"corner":"center";Value.Cards=new[]{65,80,100}[Math.Max(0,CardsChoice.SelectedIndex)];Value.Background=layout=="tactical"?Math.Max(0,BackgroundChoice.SelectedIndex)*50:0;Value.Hue=(int)HueSlider.Value;Value.White=layout=="tactical"&&WhiteChoice.IsChecked==true;Value.Indicators=IndicatorsChoice.IsChecked==true;}
         void Box(double x,double y,double w,double h,Brush fill,string caption,Brush ink=null){var border=new Border{Width=w,Height=h,Background=fill,CornerRadius=new CornerRadius(3),BorderBrush=new SolidColorBrush(Color.FromArgb(100,170,180,210)),BorderThickness=new Thickness(1)};if(caption!=null)border.Child=new TextBlock{Text=caption,Foreground=ink??Brushes.White,FontSize=10,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};Canvas.SetLeft(border,x);Canvas.SetTop(border,y);preview.Children.Add(border);}

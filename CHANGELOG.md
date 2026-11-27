@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.20.0 — 2026-11-27
+
+- Redesigned installer: a dark, neutral window where the game picture comes first.
+  Section tabs in the title bar, a large preview on each page with an inspector
+  beside it, and one bottom bar that lists what will be installed. The step-by-step
+  "Next" wizard is gone: **Install** works from any section.
+- One design system: one set of colours, type, radii and controls on every page.
+  Dialogs are sheets inside the window. Liquid Glass (a ps_3_0 shader with a plain
+  blur-and-tint fallback) is used where something is really behind it: the sheets,
+  the scene switcher over the crosshair preview and the full-screen viewer.
+- Spring animations: sliding selection pills, page transitions, sections that slide
+  open, sheets. All are skipped when Windows animations are off.
+- New **Cursor** page for the pointer, link hand and camera hand: seven stock
+  sets with colours, the cursors Windows is using now, or your own PNG, CUR, ANI
+  or ICO with a click-point editor. 50–100% size, live try-it area, and its own
+  restore switch. A chosen cursor also replaces the Zors.o and Minimalist ones.
+- When a newer release exists, a card slides in at the bottom right and offers to
+  install it. "Later" hides it until the next start.
+- Choosing nothing on the Cursor page leaves installed cursors alone, including
+  when another HUD is installed.
+- Fixed the resource panel under **Unlimited Metal Cap** and **Unlimited Energy
+  Cap**: the game repainted the number plate and left the amount stranded. The
+  plate now stays and the amount is followed by "/ ∞". Not yet checked in a match.
+
 ## 1.19.1 — 2026-11-20
 
 - Added a 10% to 100% size slider for the repair icon. Size and opacity can be

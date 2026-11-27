@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -10,6 +11,43 @@ static class PreferencesTests {
  static void Check(bool ok,string name){if(!ok)throw new Exception(name);checks++;Console.WriteLine("PASS "+name);}
  static void Pump(){var frame=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};timer.Tick+=(s,e)=>{timer.Stop();frame.Continue=false;};timer.Start();Dispatcher.PushFrame(frame);}
  static void Ready(WindowController c){while(c.Ready==null||!c.Ready.IsCompleted)Pump();Pump();}
+ // Cursor choices at store level; no window is involved.
+ static void CursorStore(string dir){
+  Directory.CreateDirectory(dir);
+  var store=new Preferences(dir);string settings=Path.Combine(dir,"settings.json");
+  Func<byte,byte[]> png=fill=>new byte[]{0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,fill,fill};
+  byte[] huge=new byte[Preferences.MaxCursorPng+1];Array.Copy(png(4),huge,8);
+  var sources=new Dictionary<string,CursorSource>{
+   {"mouse_normal.dds",new CursorSource{Png=png(1),HotX=3.5,HotY=4}},
+   {"mouse_link.dds",new CursorSource{Png=png(2),HotX=16,HotY=Double.NaN}},
+   {"mouse_pan.dds",new CursorSource{Png=huge}},
+   {@"..\mouse_normal.dds",new CursorSource{Png=png(3)}}};
+  Func<string,SavedPreferences> choice=id=>new SavedPreferences{Selection=new Options{Cursor=id,CursorColor="pink",CursorSize=70,CursorSources=sources,CursorTextures=new Dictionary<string,byte[]>{{"mouse_normal.dds",new byte[16512]}}}};
+  Check(store.Save(choice("neon")),"a cursor choice saves");
+  var o=store.Load().Selection;
+  Check(o.Cursor=="neon"&&o.CursorColor=="pink"&&o.CursorSize==70&&o.CursorTextures==null,"cursor set, colour and size survive; textures are not stored");
+  Check(o.CursorSources.Count==2&&o.CursorSources["mouse_normal.dds"].Png.SequenceEqual(png(1))&&o.CursorSources["mouse_normal.dds"].HotX==3.5&&o.CursorSources["mouse_normal.dds"].HotY==4&&o.CursorSources["mouse_link.dds"].HotX==16&&o.CursorSources["mouse_link.dds"].HotY==0,"custom cursor art and hotspots survive; oversized and unknown roles are dropped");
+  var images=Directory.GetFiles(dir,"*.png");
+  Check(images.Length==2&&images.All(file=>Path.GetFileNameWithoutExtension(file)==Engine.Hash(file))&&new FileInfo(settings).Length<4000,"cursor art uses sidecars named by SHA-256");
+  string normal=images.Single(file=>File.ReadAllBytes(file).SequenceEqual(png(1)));
+  File.WriteAllBytes(normal,png(9));o=store.Load().Selection;
+  Check(o.Cursor=="neon"&&o.CursorSources.Count==1&&o.CursorSources.ContainsKey("mouse_link.dds"),"a damaged cursor image drops only its role");
+  Check(store.Save(choice("neon"))&&store.Load().Selection.CursorSources.Count==2,"saving again repairs the damaged image");
+  foreach(string file in Directory.GetFiles(dir,"*.png"))File.Delete(file);o=store.Load().Selection;
+  Check(o.Cursor=="neon"&&o.CursorSources==null,"missing cursor images keep the other preferences usable");
+  Check(store.Save(new SavedPreferences{Selection=new Options{CursorChoice="custom",CursorColor="green",CursorColorChosen=true}}),"an own tile without files saves");
+  o=store.Load().Selection;
+  Check(o.CursorChoice=="custom"&&o.CursorColorChosen&&o.CursorColor=="green"&&o.Cursor==null,"the chosen tile and a colour the player picked survive without files");
+  Check(store.Save(choice("original"))&&store.Load().Selection.Cursor==null&&!File.ReadAllText(settings).Contains("original"),"restoring the original cursor is never kept as a pending action");
+  File.WriteAllText(settings,"{\"Schema\":1,\"Selection\":{\"Cursor\":\"original\"}}");
+  Check(store.Load().Selection.Cursor==null,"a stored restore action is ignored");
+  File.WriteAllText(settings,"{\"Schema\":1,\"Selection\":{\"Layout\":\"zors\"}}");
+  o=store.Load().Selection;
+  Check(o.Layout=="zors"&&o.Cursor==null&&o.CursorColor=="black"&&o.CursorSize==100&&o.CursorSources==null,"settings written before cursors still load");
+  File.WriteAllText(settings,"{\"Schema\":1,\"CursorImages\":{\"mouse_normal.dds\":{\"Image\":\"..\\\\x\"},\"mouse_link.dds\":null},\"Selection\":{\"Cursor\":\"../x\",\"CursorColor\":\"mauve\",\"CursorSize\":37}}");
+  o=store.Load().Selection;
+  Check(o.Cursor==null&&o.CursorColor=="black"&&o.CursorSize==50&&o.CursorSources==null,"invalid cursor values and references fall back safely");
+ }
  [STAThread] static int Main(string[] args){
   string root=Path.GetFullPath(args[0]),dir=Path.Combine(root,"build","preferences-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
   var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
@@ -23,7 +61,7 @@ static class PreferencesTests {
    c.SelectLayout("tactical");c.UI<CheckBox>("HudSwitch").IsChecked=true;c.UI<Slider>("SizeSlider").Value=145;
    c.UI<CheckBox>("CrossSwitch").IsChecked=false;c.UI<CheckBox>("ClickThroughSwitch").IsChecked=false;
    c.UI<CheckBox>("IntroSwitch").IsChecked=true;c.UI<RadioButton>("NavBackground").IsChecked=true;c.SelectBackgroundPreset("zors");
-   c.ApplyBackgroundCrop(false,new Int32Rect(100,100,800,450));var before=c.Selection();c.Window.Close();
+   c.ApplyBackgroundCrop(false,new Int32Rect(100,100,800,450));c.SelectCursor("classic");c.UI<Slider>("CursorSizeSlider").Value=70;var before=c.Selection();c.Window.Close();
    var saved=store.Load();Check(saved!=null&&saved.Selection.Layout=="tactical"&&saved.Selection.Size==145,"closing saves unapplied choices");
    Check(saved.Selection.IconSizes.Values.All(v=>v==100),"unmodified icon sizes are saved at their default");
    Check(saved.Selection.MenuBackground.SequenceEqual(before.MenuBackground)&&saved.Selection.MenuBackgroundSource.SequenceEqual(before.MenuBackgroundSource),"background and reversible crop survive reopening");
@@ -32,6 +70,7 @@ static class PreferencesTests {
    var reopened=new WindowController(pack,game,saved.Language,true,saved.Selection,store);reopened.PreferredPage=saved.Page;reopened.Window.Show();Ready(reopened);
    Check(reopened.Layout=="tactical"&&reopened.Selection().Size==145&&!reopened.Selection().ClickThrough&&reopened.Selection().Crosshair==null,"new window restores toggles and size");
    Check(reopened.Page=="BackgroundPage"&&reopened.Selection().MenuBackground.SequenceEqual(before.MenuBackground),"new window restores page and background");
+   Check(reopened.CursorChoice=="classic"&&reopened.Selection().CursorSize==70&&reopened.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(before.CursorTextures["mouse_normal.dds"]),"new window restores the cursor set and size");
    reopened.CompleteSelfUpdate("fixture.exe",file=>{Check(store.Load().Selection.Size==145,"choices are saved before updater starts");});
    saved=store.Load();saved.Language="en";saved.Selection.Skin="dlc2";saved.Selection.Color="cyan";saved.Selection.ColorChoice="cyan";saved.Selection.CrosshairChoice="neo_star";
    saved.Selection.Icons["scrap"]=35;saved.Selection.IconSizes["scrap"]=10;saved.Selection.IconSizes["repair"]=40;
@@ -52,6 +91,7 @@ static class PreferencesTests {
    foreach(string image in Directory.GetFiles(dir,"*.dds"))File.Delete(image);Check(store.Load().Selection.MenuBackground==null&&store.Load().Selection.Layout=="tactical","missing image keeps other preferences usable");
    File.WriteAllText(Path.Combine(dir,"settings.json"),"broken");Check(store.Load()==null,"corrupt metadata falls back safely");
    Check(!new Preferences(Path.Combine(dir,"settings.json")).Save(saved),"write failure is nonfatal");
+   CursorStore(Path.Combine(dir,"cursor-store"));
    Console.WriteLine(checks+" PREFERENCES CHECKS PASSED");return 0;
   }catch(Exception e){Console.Error.WriteLine(e);return 1;}
   finally{app.Shutdown();Directory.Delete(dir,true);}

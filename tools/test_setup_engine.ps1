@@ -24,7 +24,7 @@ Install-Pack -Game $game -Hud $true -Crosshair "cross"
 $st = Get-PackStatus $game
 Check "HUD installed" $st.HudInstalled
 Check "crosshair = cross" ($st.Crosshair -eq "cross")
-Check "28 button textures" ((Get-ChildItem "$game\data\ui\textures\HUD\custom").Count -eq 28)
+Check "28 button textures and the two readout textures" ((Get-ChildItem "$game\data\ui\textures\HUD\custom").Count -eq 30)
 
 "== switch crosshair to scope (backup keeps the vanilla one)"
 Install-Pack -Game $game -Hud $false -Crosshair "scope"
