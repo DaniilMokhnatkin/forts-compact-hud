@@ -271,15 +271,15 @@
       <Setter Property="GroupName" Value="Layout"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
-      <Setter Property="Margin" Value="5,0"/>
+      <Setter Property="Margin" Value="4,0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
-              <Border x:Name="Ring" CornerRadius="11" BorderBrush="Transparent" BorderThickness="2" Margin="-3,-3,-3,15"/>
               <ContentPresenter x:Name="Body" TextElement.Foreground="{TemplateBinding Foreground}"/>
+              <Border x:Name="Ring" CornerRadius="8" BorderBrush="Transparent" BorderThickness="2" Margin="0,0,0,18" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -402,7 +402,7 @@
                   <Image Source="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="36" Height="36"
                          RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Border>
-                <Border x:Name="Ring" CornerRadius="9" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0" Margin="-1"/>
+                <Border x:Name="Ring" CornerRadius="8" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0"/>
               </Grid>
               <TextBlock x:Name="Name" Text="{TemplateBinding Content}" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" FontSize="11"
                          Foreground="{StaticResource SecondaryText}"/>
@@ -579,7 +579,7 @@
     <!-- large picture choice (menu background presets) -->
     <Style x:Key="BackgroundPreset" TargetType="Button">
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="Margin" Value="5,0"/>
+      <Setter Property="Margin" Value="4,0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
@@ -588,7 +588,7 @@
           <ControlTemplate TargetType="Button">
             <Grid Background="Transparent">
               <ContentPresenter x:Name="Body" TextElement.Foreground="{TemplateBinding Foreground}"/>
-              <Border CornerRadius="11" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" Margin="-3,-3,-3,18" IsHitTestVisible="False"/>
+              <Border CornerRadius="8" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" Margin="0,0,0,21" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="TextElement.Foreground" Value="{StaticResource Label}"/></Trigger>
@@ -610,7 +610,7 @@
     <!-- what will be installed, in the bottom bar; click goes to that section -->
     <Style x:Key="LoadoutChip" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template">
         <Setter.Value>

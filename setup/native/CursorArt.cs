@@ -568,7 +568,9 @@ namespace FortsSetup {
         // game draws nothing left of or above it. Aim from the edge of the art instead when that moves the click
         // by no more than a few texture pixels (about two game units).
         static Point Snap(Int32Rect box,Point hot,CursorRole role,int sizePercent){
-            const double Slack=4;
+            // At most one texture pixel (half a game unit): enough to keep a hairline outline above the tip,
+            // too little to move the click point noticeably. Larger snaps made small cursors click off target.
+            const double Slack=1;
             double scale=FitScale(box,hot,role)*sizePercent/100.0;
             var aim=hot;
             if(role!=CursorRole.Link&&hot.X>box.X&&(hot.X-box.X)*scale<=Slack)aim.X=box.X;

@@ -26,7 +26,7 @@ namespace FortsSetup {
         string T(string ru,string en){return english?en:ru;}
         readonly bool english;
         public BackgroundCropDialog(Window owner,byte[] data,bool en,Int32Rect? previous=null):base(owner){
-            english=en;original=BackgroundImage.Preview(data);Width=640;Height=552;
+            english=en;original=BackgroundImage.Preview(data);Width=624;
             var body=Layout(T("Обрезка изображения","Crop image"),T("Перетащи рамку или потяни за угол. Пропорции кадра — 16:9.","Drag the frame or a corner. The frame stays at 16:9."),T("Закрыть","Close"));
             body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
             var scroll=new ScrollViewer{Style=Sheet.Style(owner,"InnerScroll")};body.Children.Add(scroll);
@@ -53,7 +53,7 @@ namespace FortsSetup {
             Viewport.MouseLeftButtonUp+=(s,e)=>{dragging=false;Viewport.ReleaseMouseCapture();};Viewport.LostMouseCapture+=(s,e)=>dragging=false;
             Viewport.MouseWheel+=(s,e)=>{SetZoom(zoom*(e.Delta>0?1.1:1/1.1));e.Handled=true;};
             Viewport.KeyDown+=(s,e)=>{double step=12;if(e.Key==Key.Left)MoveFrame(-step,0);else if(e.Key==Key.Right)MoveFrame(step,0);else if(e.Key==Key.Up)MoveFrame(0,-step);else if(e.Key==Key.Down)MoveFrame(0,step);else return;e.Handled=true;};
-            var footer=new DockPanel{Margin=new Thickness(0,14,0,0)};Grid.SetRow(footer,1);body.Children.Add(footer);
+            var footer=new DockPanel{Margin=new Thickness(0,20,0,0)};Grid.SetRow(footer,1);body.Children.Add(footer);
             var full=new Button{Style=Sheet.Style(owner,"Secondary"),Content=T("Оставить целиком","Keep full image"),HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetAutomationId(full,"KeepFullImage");footer.Children.Add(full);
             var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};DockPanel.SetDock(actions,Dock.Right);footer.Children.Add(actions);
             var cancel=new Button{Style=Sheet.Style(owner,"Secondary"),Content=T("Отмена","Cancel"),IsCancel=true,Margin=new Thickness(0,0,10,0)};actions.Children.Add(cancel);cancel.Click+=(s,e)=>Close();

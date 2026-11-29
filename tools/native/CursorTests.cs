@@ -285,11 +285,13 @@ static class CursorTests {
         Check(CursorArt.ClippedFraction(arrow,CursorRole.Pointer)==0&&CursorArt.ClippedFraction(pan,CursorRole.Pan)==0,"no clipping with a corner hotspot");
         Check(Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Pointer)-0.75)<1e-9&&Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Pan)-0.75)<1e-9,"centred hotspot clips 75 percent for pointer and pan");
         Check(Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Link)-0.5)<1e-9,"link only loses what is above the hotspot (50 percent)");
-        {var square=Image(60,60,(x,y)=>x>=10&&x<50&&y>=10&&y<50);
-         var shallow=new CursorImage{Bitmap=square,Hotspot=new Point(12,12)};
+        {var small=Image(60,60,(x,y)=>x>=10&&x<50&&y>=10&&y<50);
+         Check(CursorArt.ClippedFraction(new CursorImage{Bitmap=small,Hotspot=new Point(12,12)},CursorRole.Pointer)>0,"a click point a few pixels inside a small cursor stays where it was set");
+         var square=Image(240,240,(x,y)=>x>=20&&x<220&&y>=20&&y<220);
+         var shallow=new CursorImage{Bitmap=square,Hotspot=new Point(22,22)};
          var kept=Pixels(CursorArt.Compose(shallow,CursorRole.Pointer,100));
          Check(CursorArt.ClippedFraction(shallow,CursorRole.Pointer)==0&&Box(kept,64,128).Width>=56&&Near(kept,64,0,0,1),"a click point just inside the outline keeps the whole tip");
-         Check(CursorArt.ClippedFraction(new CursorImage{Bitmap=square,Hotspot=new Point(22,22)},CursorRole.Pointer)>0.4,"a click point deep inside the art is still honoured");}
+         Check(CursorArt.ClippedFraction(new CursorImage{Bitmap=square,Hotspot=new Point(120,120)},CursorRole.Pointer)>0.4,"a click point deep inside the art is still honoured");}
         Check(CursorArt.ClippedFraction(new CursorImage{Bitmap=inside.Bitmap,Hotspot=new Point(32,32)},CursorRole.Pointer)==1,"hotspot past the art clips everything");
         Reject(()=>CursorArt.Compose(new CursorImage{Bitmap=Image(8,8,(x,y)=>false),Hotspot=new Point(0,0)},CursorRole.Pointer,100),"reject composing a transparent image");
         Reject(()=>CursorArt.Compose(new CursorImage{Bitmap=inside.Bitmap,Hotspot=new Point(31,31)},CursorRole.Pointer,100),"reject a click point that would leave an invisible cursor");

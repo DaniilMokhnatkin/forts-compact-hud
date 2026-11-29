@@ -6,12 +6,14 @@ namespace FortsSetup {
         public string Resources="corner";
         public int Cards=80, Background=0, Hue=0;
         public bool Indicators=true;
+        // Starkoff only: false hides the build category tabs and drops the cards to the bottom.
+        public bool Tabs=true;
         // Tactical only: replaces the coloured accents with white (instead of rotating the hue).
         public bool White=false;
-        public string Key {get{return Resources+"-"+Cards+"-"+Background+"-"+(Indicators?1:0);}}
+        public string Key {get{return Resources+"-"+Cards+"-"+Background+"-"+(Indicators?1:0)+(Tabs?"":"-notabs");}}
         public HudCustomization Clone(){return (HudCustomization)MemberwiseClone();}
         // Starkoff and Zors only let the player move resources; their other styling is fixed.
-        public HudCustomization For(string layout){var c=Clone();if(layout!="tactical"){c.Cards=80;c.Background=0;c.Hue=0;c.White=false;c.Indicators=true;}return c;}
+        public HudCustomization For(string layout){var c=Clone();if(layout!="tactical"){c.Cards=80;c.Background=0;c.Hue=0;c.White=false;c.Indicators=true;}if(layout!="compact")c.Tabs=true;return c;}
         public void Validate(){
             if((Resources!="corner"&&Resources!="center")||(Cards!=65&&Cards!=80&&Cards!=100)||(Background!=0&&Background!=50&&Background!=100)||Hue< -180||Hue>180||Hue%15!=0)
                 throw new ArgumentException("Недопустимые настройки HUD.");

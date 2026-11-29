@@ -9,6 +9,7 @@ import sys
 import shutil
 
 import forts_ui as ui
+import hud_tabs
 import hud_unlimited
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,4 +60,5 @@ if __name__ == "__main__":
     game = sys.argv[2] if len(sys.argv) > 2 else ui.DEFAULT_GAME
     # First, so that the mouse-blocking copies taken below already survive unlimited resource caps.
     hud_unlimited.build(payload, game)
+    hud_tabs.build(payload, game)
     build(payload, game)

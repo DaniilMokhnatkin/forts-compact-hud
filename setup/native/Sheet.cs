@@ -35,6 +35,9 @@ namespace FortsSetup {
         DispatcherFrame frame;
         bool? result;
         IInputElement returnFocus;
+        // Raised with the owner window whenever a sheet opens or has closed.
+        public static event Action<Window> OpenChanged;
+        static void Changed(Window owner){var handler=OpenChanged;if(handler!=null)handler(owner);}
 
         protected SheetView(Window owner) {
             OwnerWindow=owner;Focusable=false;
@@ -51,7 +54,7 @@ namespace FortsSetup {
             heading.Children.Add(new TextBlock{Text=title,FontFamily=(FontFamily)OwnerWindow.FindResource("Display"),FontSize=20,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap});
             if(!String.IsNullOrEmpty(subtitle))heading.Children.Add(new TextBlock{Text=subtitle,Foreground=Sheet.Res(OwnerWindow,"SecondaryText"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)});
             root.Children.Add(heading);
-            var body=new Grid{Margin=new Thickness(24,14,24,20)};Grid.SetRow(body,1);root.Children.Add(body);
+            var body=new Grid{Margin=new Thickness(24,14,24,24)};Grid.SetRow(body,1);root.Children.Add(body);
             CloseButton=new Button{Style=Sheet.Style(OwnerWindow,"IconButton"),Content=Geometry.Parse("M4.5,4.5 L11.5,11.5 M11.5,4.5 L4.5,11.5"),
                 HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,16,16,0),ToolTip=closeName};
             AutomationProperties.SetName(CloseButton,closeName);Grid.SetRowSpan(CloseButton,2);root.Children.Add(CloseButton);
@@ -85,7 +88,7 @@ namespace FortsSetup {
             host=new Grid{Tag=this};host.Children.Add(veil);host.Children.Add(card);
             KeyboardNavigation.SetTabNavigation(host,KeyboardNavigationMode.Cycle);
             layer.Visibility=Visibility.Visible;layer.Children.Add(host);
-            Block(true);
+            Block(true);Changed(OwnerWindow);
             Motion.From(veil,UIElement.OpacityProperty,0,1,Springs.Slide);
             Motion.From(card,UIElement.OpacityProperty,0,1,Springs.Page);
             Motion.From(shift,TranslateTransform.YProperty,-44,0,Springs.Slide);
@@ -112,6 +115,7 @@ namespace FortsSetup {
             Block(OpenSheets(OwnerWindow).Any());
             // back to where the keyboard was before the sheet
             var back=returnFocus as UIElement;if(back!=null&&back.IsVisible)back.Focus();
+            Changed(OwnerWindow);
             Action remove=()=>{layer.Children.Remove(closing);if(layer.Children.Count==0)layer.Visibility=Visibility.Collapsed;};
             var quick=new SpringParams(0.24,1.0);
             Motion.To(veil,UIElement.OpacityProperty,0,quick);

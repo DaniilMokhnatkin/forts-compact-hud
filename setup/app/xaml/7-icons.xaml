@@ -11,7 +11,7 @@
                     <StackPanel x:Name="IconPreview" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Grid>
                 </f:Squircle>
-                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0" Padding="0,0,0,4">
+                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0" Padding="0,0,0,12">
                   <StackPanel x:Name="IconRows"/>
                 </f:Squircle>
               </StackPanel>

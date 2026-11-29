@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.20.1 — 2026-11-29
+
+- Starkoff: new **Category tabs** switch in the HUD settings. Without the tabs the
+  build cards drop to the bottom of the screen; categories switch with the game's
+  "next material / device / weapon type" keys.
+- Own cursors no longer click a few pixels off: the click point is moved to the
+  edge of the picture only when it is within one texture pixel of it (it was four,
+  which on small cursors meant up to two game units).
+- Layout pass: every strip under the preview lines up with its edges and uses one
+  8 px gutter, no label is cut off in either language, sheets size to their
+  content, and an available update is a state of the Updates row instead of a
+  second box. The update card no longer covers sheets or the Game section.
+
 ## 1.20.0 — 2026-11-27
 
 - Redesigned installer: a dark, neutral window where the game picture comes first.

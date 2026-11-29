@@ -66,19 +66,14 @@
                         <TextBlock Text="Обновления" Style="{StaticResource RowTitle}"/>
                         <TextBlock x:Name="UpdateStatus" Style="{StaticResource StatusNote}" Margin="0,2,0,0"/>
                       </StackPanel>
-                      <Button x:Name="CheckUpdateBtn" Style="{StaticResource Small}" Content="Проверить обновления" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="CheckUpdateBtn" Style="{StaticResource Small}" Content="Проверить обновления"/>
+                        <Button x:Name="UpdateLink" Style="{StaticResource Small}" Content="Обновить" Visibility="Collapsed"/>
+                      </StackPanel>
                     </Grid>
                     <ProgressBar x:Name="UpdateProgress" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
-                    <f:Squircle x:Name="Update" Radius="8" Background="#210A7AFF" Padding="10,8" Margin="0,8,0,0" Visibility="Collapsed">
-                      <StackPanel>
-                        <DockPanel>
-                          <Button x:Name="UpdateLink" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Обновить"/>
-                          <TextBlock x:Name="UpdateText" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ProgressBar x:Name="UpdateDownload" Minimum="0" Maximum="100" Margin="0,8,0,0" Visibility="Collapsed"/>
-                        <TextBlock x:Name="UpdateDownloadStatus" FontSize="11" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
-                      </StackPanel>
-                    </f:Squircle>
+                    <ProgressBar x:Name="UpdateDownload" Minimum="0" Maximum="100" Margin="0,8,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="UpdateDownloadStatus" FontSize="11" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                   </StackPanel>
                   <Border Style="{StaticResource RowLine}"/>
                   <Grid Margin="12,8">
@@ -113,7 +108,7 @@
                 <TextBlock Text="Ещё для Forts" Style="{StaticResource Section}"/>
                 <TextBlock Grid.Column="2" Text="А ещё у меня есть крутой скриншотер!" Style="{StaticResource Section}"/>
                 <f:Squircle Grid.Row="1" Radius="10" Background="{DynamicResource Group}">
-                  <StackPanel Margin="14,12">
+                  <StackPanel Margin="12">
                     <StackPanel Orientation="Horizontal">
                       <Image x:Name="MatchroomIcon" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Matchroom Next"/>
                       <TextBlock Text="Matchroom Next" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -126,7 +121,7 @@
                   </StackPanel>
                 </f:Squircle>
                 <f:Squircle Grid.Row="1" Grid.Column="2" Radius="10" Background="{DynamicResource Group}">
-                  <StackPanel Margin="14,12">
+                  <StackPanel Margin="12">
                     <StackPanel Orientation="Horizontal">
                       <Image x:Name="KadrIcon" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Kadr"/>
                       <TextBlock Text="Kadr" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>

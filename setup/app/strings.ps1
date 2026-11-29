@@ -23,7 +23,7 @@ $script:English = @{
         "Less space at the bottom of the screen, resources always in sight. No mods: only interface files change."
     "Компактный HUD в бою" = "Compact HUD in a match"; "Установить компактный HUD" = "Install the compact HUD"
     "Иконки на 20% меньше, панель ниже" = "Icons 20% smaller, panel lower"; "Экран игры" = "Game screen"
-    "Строительство сквозь прозрачный HUD" = "Build through transparent HUD"
+    "Строить сквозь прозрачный HUD" = "Build through transparent HUD"
     "Выключи, чтобы прозрачная область HUD блокировала мышь" = "Turn off to make the transparent HUD block the mouse"
     "Ресурсы" = "Resources"; "«запас / лимит» по центру, над иконками" = '“stock / cap” in the centre, above the icons'
     "Кнопки" = "Buttons"; "сетка, двери, раскосы, пауза и меню в один ряд" = "grid, doors, bracing, pause and menu in one row"
@@ -42,7 +42,7 @@ $script:English = @{
     "От 50 до 200%. Стрелки: шаг 5%." = "From 50 to 200%. Arrow keys: 5% steps."
     "Крест" = "Cross"; "Разрыв" = "Gap"; "Тонкий" = "Fine"; "Кольцо" = "Ring"; "Рамка" = "Brackets"; "Оптика" = "Scope"
     "Жирный" = "Bold"; "Точка" = "Dot"; "Два кольца" = "Double ring"; "Квадрат" = "Square"; "Ромб" = "Diamond"
-    "Шеврон" = "Chevron"; "Два шеврона" = "Double chevron"; "Икс" = "X"; "Т-образный" = "T-shape"
+    "Шеврон" = "Chevron"; "Шевроны" = "Chevrons"; "Икс" = "X"; "Т-образный" = "T-shape"
     "Снайпер" = "Sniper"; "Мил-дот" = "Mil-dot"; "Аркада" = "Arcade"
     "Duo Крест" = "Duo Cross"; "Подкова" = "Horseshoe"; "Крылья" = "Wings"; "Фокус" = "Focus"
     "Тренога" = "Tripod"; "Грани" = "Facets"; "Чаша" = "Bowl"; "Диагональ" = "Diagonal"
@@ -217,7 +217,7 @@ $script:English['Русский'] = 'Russian'
 $script:English['Проверить обновления'] = 'Check for updates'
 $script:English['Сообщить об ошибке'] = 'Report a bug'
 $script:English['Выбери вид интерфейса. Без модов: меняются только файлы интерфейса, оригиналы сохраняются.'] = 'Pick an interface. No mods: only interface files change and the originals are kept.'
-$script:English['Перед первой установкой файлы игры сохраняются. Кнопка «Вернуть оригинал» кладёт их обратно.'] = 'The game files are saved before the first install. "Restore originals" puts them back.'
+$script:English['Перед первой установкой файлы игры сохраняются. Кнопка «Вернуть оригинал» кладёт их обратно.'] = 'The game files are saved before the first install. "Restore original" puts them back.'
 $script:English['Starkoff · наш'] = 'Starkoff · ours'
 $script:English['Тема по HUD RobberFox. Скриншоты из игры.'] = 'A theme based on the RobberFox HUD. Gameplay screenshots.'
 $script:English['• Нужен скин HUD «По умолчанию» (Настройки → Игра → Скин HUD).'] = '• Needs the Default HUD skin (Settings → Game → HUD Skin).'
@@ -249,7 +249,7 @@ $script:English['Фиолетовый'] = 'Purple'
 $script:English['Розовый'] = 'Pink'
 $script:English['Оранжевый'] = 'Orange'
 $script:English['Не менять'] = 'Keep'
-$script:English['Из Windows'] = 'From Windows'
+$script:English['Из Windows'] = 'Windows'
 $script:English['Свой'] = 'My own'
 $script:English['Контрастный'] = 'High contrast'
 $script:English['Неон'] = 'Neon'

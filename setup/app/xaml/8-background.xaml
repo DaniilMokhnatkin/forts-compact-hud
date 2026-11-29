@@ -12,7 +12,7 @@
                     <Border Style="{StaticResource Chip}"><TextBlock Text="Главное меню" Foreground="White" FontSize="11.5"/></Border>
                   </Grid>
                 </f:Squircle>
-                <UniformGrid x:Name="BackgroundPresets" Rows="1" Columns="3" Margin="-5,14,-5,0"/>
+                <UniformGrid x:Name="BackgroundPresets" Rows="1" Columns="3" Margin="-4,12,-4,0"/>
               </StackPanel>
 
               <StackPanel Grid.Column="2">
@@ -60,7 +60,7 @@
                 </f:Squircle>
                 <TextBlock x:Name="BackgroundStatus" Style="{StaticResource StatusNote}" Foreground="{StaticResource Danger}"/>
                 <TextBlock Text="PNG, JPG или BMP · без растягивания и потери краёв. Прозрачные области станут чёрными." Style="{StaticResource Footnote}"/>
-                <TextBlock Text="Применяется к обычным темам меню, включая DLC. Сезонные темы могут показывать свой фон. После установки перезапусти Forts." Style="{StaticResource Footnote}" Margin="2,4,2,0"/>
+                <TextBlock Text="Применяется к обычным темам меню, включая DLC. Сезонные темы могут показывать свой фон. После установки перезапусти Forts." Style="{StaticResource Footnote}" Margin="0,4,0,0"/>
                 <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0">
                   <Grid Margin="12,9">
                     <TextBlock Text="Вернуть сохранённые фоны" Style="{StaticResource RowTitle}" VerticalAlignment="Center" Margin="0,0,48,0"/>

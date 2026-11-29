@@ -40,7 +40,7 @@
                     <StackPanel x:Name="CursorRolePicker" Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                   </Grid>
                 </Border>
-                <UniformGrid x:Name="CursorTiles" Columns="10" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                <UniformGrid x:Name="CursorTiles" Columns="10" Margin="-4,0,-4,0" KeyboardNavigation.DirectionalNavigation="Cycle"/>
               </StackPanel>
 
               <StackPanel Grid.Column="2">

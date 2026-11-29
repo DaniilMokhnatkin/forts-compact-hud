@@ -367,6 +367,14 @@ static class EngineTests {
             Check(Engine.Hash(Path.Combine(game,@"data\ui\textures\HUD\custom\zors_corner.dds"))==Engine.Hash(engine.Payload(@"layouts\zors\textures\HUD\custom\zors_corner.dds"))&&Engine.Hash(Path.Combine(game,@"data\ui\textures\HUD\skin_base\PanelSpy.dds"))==Engine.Hash(engine.Payload(@"layouts\zors\textures\HUD\skin_base\PanelSpy.dds")),"Zors corner art and existing purple textures stay byte-identical");
             engine.Install(game,new Options{Hud=true,Layout="compact"},null);
             Check(!File.Exists(Path.Combine(game,@"data\ui\textures\HUD\custom\zors_corner.dds")),"switching away from Zors removes its resource art");
+            foreach(bool click in new[]{true,false}){
+                var plain=new HudCustomization{Resources="center",Tabs=false};
+                engine.Install(game,new Options{Hud=true,Layout="compact",ClickThrough=click,Customization=plain},null);
+                string expected=(click?"":@"mouse-blocking\")+@"customization\variants\compact\center-80-0-1-notabs.lua";
+                Check(Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"))==Engine.Hash(engine.Payload(expected))&&!engine.Status(game).Customization.Tabs,"Starkoff without category tabs installs its own layout"+(click?"":" (mouse-blocking)")+" and remembers it");
+            }
+            Check(new HudCustomization{Tabs=false}.For("zors").Tabs&&!new HudCustomization{Tabs=false}.For("compact").Tabs,"only Starkoff can hide the category tabs");
+            engine.Install(game,new Options{Hud=true,Layout="compact"},null);
             foreach(string placement in new[]{"corner","center"}){
                 engine.Install(game,new Options{Hud=true,Layout="grib",Crosshair="grib",Color="cyan",Size=150,Customization=new HudCustomization{Resources=placement,Hue=90,White=true}},null);
                 var mushroom=engine.Status(game);

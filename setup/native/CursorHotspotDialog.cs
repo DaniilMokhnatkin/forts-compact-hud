@@ -29,7 +29,7 @@ namespace FortsSetup {
         public CursorHotspotDialog(Window owner,CursorImage source,CursorRole cursorRole,bool en,int size,BitmapSource scene):base(owner) {
             image=source;role=cursorRole;english=en;percent=size;
             Hotspot=Clamp(source.Hotspot);
-            Width=560;Height=468;
+            Width=560;
             var body=Layout(T("Точка клика","Click point"),T("Нажми на ту точку картинки, которой целишься. Стрелки двигают на один пиксель.","Click the point of the picture you aim with. Arrow keys move it by one pixel."),T("Закрыть","Close"));
             body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
             var columns=new Grid();columns.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});columns.ColumnDefinitions.Add(new ColumnDefinition());body.Children.Add(columns);

@@ -6,7 +6,7 @@
 
               <StackPanel>
                 <Grid x:Name="CrossView" Height="468">
-                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="2"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <f:Squircle Radius="12" ClipChild="True" Background="{StaticResource Well}">
                     <Grid>
                       <Image x:Name="SceneBefore" Stretch="UniformToFill"/>
@@ -36,8 +36,8 @@
                     </Grid>
                   </f:Squircle>
                 </Grid>
-                <ScrollViewer x:Name="CrossTilesScroll" Style="{StaticResource InnerScroll}" Height="156" Margin="0,12,0,0">
-                  <UniformGrid x:Name="Tiles" Columns="11" Margin="0,0,12,0" VerticalAlignment="Top" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                <ScrollViewer x:Name="CrossTilesScroll" Style="{StaticResource InnerScroll}" Height="156" Margin="-4,8,-16,0">
+                  <UniformGrid x:Name="Tiles" Columns="10" Margin="0,0,12,0" VerticalAlignment="Top" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                 </ScrollViewer>
               </StackPanel>
 

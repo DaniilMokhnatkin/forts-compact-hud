@@ -137,6 +137,11 @@ static class NativeUiTests {
             Render(dialog,Path.Combine(root,@"build\native-customization-white.png"));
             dialog.HueSlider.Value=0;Check(!dialog.Value.White&&dialog.WhiteChoice.IsChecked!=true,"moving the hue slider replaces white");
             dialog.ResourcesChoice.SelectedIndex=0;Check(dialog.Value.Resources=="corner","resources can be switched back to the corner");dialog.Close();
+            {var td=new CustomizationDialog(c.Window,new HudCustomization(),"compact",false);td.Show();Pump(60);
+             Check(td.TabsChoice.IsVisible&&td.TabsChoice.IsChecked==true,"Starkoff settings offer the category tabs switch, on by default");
+             td.TabsChoice.IsChecked=false;Pump(30);Check(!td.Value.Tabs&&td.Value.Key=="corner-80-0-1-notabs","switching the tabs off picks the layout without tabs");
+             Render(td,Path.Combine(root,@"build\native-starkoff-notabs.png"));td.Close();
+             var tt=new CustomizationDialog(c.Window,new HudCustomization(),"tactical",false);tt.Show();Pump(30);Check(!tt.TabsChoice.IsVisible&&tt.Value.Tabs,"other HUDs keep their tabs");tt.Close();}
             {var sd=new CustomizationDialog(c.Window,new HudCustomization{Background=100},"compact",false);sd.Show();Pump(60);Render(sd,Path.Combine(root,@"build\native-starkoff.png"));sd.Close();}
             {var c1=new HudCustomization{Resources="corner",Cards=65,Background=100,Hue=90,Indicators=false}.For("compact");var c2=new HudCustomization{Resources="center",Background=100}.For("compact");Check(c1.Cards==80&&c1.Hue==0&&c1.Indicators&&c1.Background==0&&c2.Background==0,"Starkoff only varies resource position");}
             Render(c.Window,Path.Combine(root,@"build\native-compact.png"));

@@ -71,11 +71,11 @@ namespace FortsSetup {
             Width=520;var close=CloseButton;
             var content=new StackPanel();body.Children.Add(content);
             var fields=new StackPanel();
-            fields.Children.Add(Sheet.Caption(owner,L(en,"Что произошло и как повторить?","What happened and how can we reproduce it?"),new Thickness(2,0,0,6)));
+            fields.Children.Add(Sheet.Caption(owner,L(en,"Что произошло и как повторить?","What happened and how can we reproduce it?"),new Thickness(0,0,0,6)));
             Description=new TextBox{Style=Sheet.Style(owner,"TahoeField"),Height=120,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxLength=2500};AutomationProperties.SetName(Description,"Bug description");fields.Children.Add(Description);
-            fields.Children.Add(Sheet.Caption(owner,L(en,"Контакт для ответа — необязательно","Reply contact — optional"),new Thickness(2,14,0,6)));
+            fields.Children.Add(Sheet.Caption(owner,L(en,"Контакт для ответа — необязательно","Reply contact — optional"),new Thickness(0,14,0,6)));
             Contact=new TextBox{Style=Sheet.Style(owner,"TahoeField"),MaxLength=120,Padding=new Thickness(11,7,11,7)};AutomationProperties.SetName(Contact,"Reply contact");fields.Children.Add(Contact);
-            content.Children.Add(Sheet.Group(owner,fields,new Thickness(16,14,16,16)));
+            content.Children.Add(Sheet.Group(owner,fields,new Thickness(12)));
             var row=new Grid();row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             preview=new Image{Stretch=Stretch.UniformToFill};
             var thumb=new Border{Width=44,Height=44,CornerRadius=new CornerRadius(8),Background=Sheet.Colour("#14FFFFFF"),BorderBrush=Sheet.Res(owner,"Hairline"),BorderThickness=new Thickness(1),ClipToBounds=true,Margin=new Thickness(0,0,12,0)};
@@ -87,11 +87,11 @@ namespace FortsSetup {
             var actions=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(10,0,0,0)};Grid.SetColumn(actions,2);row.Children.Add(actions);
             var remove=new Button{Content=L(en,"Убрать","Remove"),Style=Sheet.Style(owner,"Link"),Margin=new Thickness(0,0,14,0),Visibility=Visibility.Collapsed};actions.Children.Add(remove);
             var add=new Button{Content=L(en,"Прикрепить","Attach"),Style=Sheet.Style(owner,"Secondary")};actions.Children.Add(add);
-            var attachGroup=Sheet.Group(owner,row,new Thickness(14,12,14,12));attachGroup.Margin=new Thickness(0,12,0,0);content.Children.Add(attachGroup);
+            var attachGroup=Sheet.Group(owner,row,new Thickness(12));attachGroup.Margin=new Thickness(0,12,0,0);content.Children.Add(attachGroup);
             remove.Click+=(s,e)=>{image=null;preview.Source=null;glyph.Visibility=Visibility.Visible;remove.Visibility=Visibility.Collapsed;attachment.Text=L(en,"PNG, JPG или WebP до 8 МБ","PNG, JPG or WebP up to 8 MB");};
             add.Click+=(s,e)=>{var picker=new OpenFileDialog{Filter="Images|*.png;*.jpg;*.jpeg;*.webp",Multiselect=false};if(picker.ShowDialog(OwnerWindow)!=true)return;try{image=FeedbackClient.ImageBytes(picker.FileName);attachment.Text=Path.GetFileName(picker.FileName);remove.Visibility=Visibility.Visible;try{var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.StreamSource=new MemoryStream(image,false);b.EndInit();b.Freeze();preview.Source=b;glyph.Visibility=Visibility.Collapsed;}catch{preview.Source=null;glyph.Visibility=Visibility.Visible;}}catch{Status(L(en,"Выберите PNG, JPG или WebP до 8 МБ.","Select a PNG, JPG or WebP up to 8 MB."),true);}};
             string endpoint=FeedbackClient.Endpoint(root);
-            status=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(2,12,0,0),FontSize=12};content.Children.Add(status);
+            status=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0),FontSize=12};content.Children.Add(status);
             if(endpoint==null)Status(L(en,"Автор сборки ещё не подключил отправку отчётов.","The build author has not enabled report delivery yet."),true);else status.Visibility=Visibility.Collapsed;
             var footer=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,16,0,0)};content.Children.Add(footer);
             var cancel=new Button{Content=L(en,"Отмена","Cancel"),Style=Sheet.Style(owner,"Secondary"),IsCancel=true,Margin=new Thickness(0,0,10,0)};footer.Children.Add(cancel);cancel.Click+=(s,e)=>Close();

@@ -82,7 +82,7 @@ namespace FortsSetup {
         static readonly ConcurrentDictionary<string,BitmapSource> Bitmaps=new ConcurrentDictionary<string,BitmapSource>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string,string> layoutNames=new Dictionary<string,string>{{"compact","Starkoff"},{"zors","Zors.o"},{"minimalist","Minimalist"},{"tactical","Тактический"},{"grib","♂ True Grib Version ♂"}};
         readonly Dictionary<string,string> crossNames=new Dictionary<string,string>{
-            {"cross","Крест"},{"gap_cross","Разрыв"},{"fine_cross","Тонкий"},{"bold_cross","Жирный"},{"dot","Точка"},{"dot_ring","Кольцо"},{"double_ring","Два кольца"},{"brackets","Рамка"},{"square","Квадрат"},{"diamond","Ромб"},{"chevron","Шеврон"},{"chevron_double","Два шеврона"},{"x_cross","Икс"},{"t_cross","Т-образный"},{"scope","Оптика"},{"sniper","Снайпер"},{"mildot","Мил-дот"},{"arcade","Аркада"},{"zors","Zors.o"},{"grib","Гриб"},
+            {"cross","Крест"},{"gap_cross","Разрыв"},{"fine_cross","Тонкий"},{"bold_cross","Жирный"},{"dot","Точка"},{"dot_ring","Кольцо"},{"double_ring","Два кольца"},{"brackets","Рамка"},{"square","Квадрат"},{"diamond","Ромб"},{"chevron","Шеврон"},{"chevron_double","Шевроны"},{"x_cross","Икс"},{"t_cross","Т-образный"},{"scope","Оптика"},{"sniper","Снайпер"},{"mildot","Мил-дот"},{"arcade","Аркада"},{"zors","Zors.o"},{"grib","Гриб"},
             {"duo_cross","Duo Крест"},{"duo_horseshoe","Подкова"},{"duo_wings","Крылья"},{"duo_focus","Фокус"},
             {"duo_tripod","Тренога"},{"duo_diamond","Грани"},{"duo_bowl","Чаша"},{"duo_diagonal","Диагональ"},
             {"duo_parentheses","Скобки"},{"duo_aperture","Апертура"},{"duo_chevron","Остриё"},{"duo_notch","Выемка"},
@@ -97,7 +97,13 @@ namespace FortsSetup {
         string[] gallery=new string[0];int shotIndex;
         public T UI<T>(string name) where T:class {return (T)Window.FindName(name);}
         string L(string text) {string value;return lang=="en"&&english.TryGetValue(text,out value)?value:text;}
-        void Text(string name,string value) {UI<TextBlock>(name).Text=value;}
+        void Text(string name,string value) {var block=UI<TextBlock>(name);block.Text=Bulleted(block,value);}
+        // A "Bullet" line draws its bullet in a column of its own (hanging indent); a dash never starts a line.
+        static string Bulleted(TextBlock block,string value) {
+            if(value==null||!"Bullet".Equals(block.Tag))return value;
+            if(value.StartsWith("• "))value=value.Substring(2);
+            return value.Replace(" —","\u00A0—");
+        }
         void Visible(string name,bool value) {UI<UIElement>(name).Visibility=value?Visibility.Visible:Visibility.Collapsed;}
         bool On(string name) {return UI<ToggleButton>(name).IsChecked==true;}
         public static BitmapSource Bitmap(string path) {return Bitmaps.GetOrAdd(path,p=>{var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.UriSource=new Uri(p);b.EndInit();b.Freeze();return b;});}
@@ -122,6 +128,7 @@ namespace FortsSetup {
             xaml=xaml.Replace("{SPRING}",noMotion?"0:0:0":spring).Replace("{FADE}",noMotion?"0:0:0":"0:0:0.14").Replace("{ASM}",typeof(WindowController).Assembly.GetName().Name);
             var xml=new XmlDocument();xml.LoadXml(xaml);
             if(lang=="en")foreach(XmlElement element in xml.SelectNodes("//*"))foreach(XmlAttribute a in element.Attributes)if(english.ContainsKey(a.Value))a.Value=L(a.Value);
+            foreach(XmlElement element in xml.SelectNodes("//*[@Tag='Bullet'][@Text]"))element.SetAttribute("Text",element.GetAttribute("Text").StartsWith("• ")?element.GetAttribute("Text").Substring(2).Replace(" —"," —"):element.GetAttribute("Text"));
             using(var reader=new XmlNodeReader(xml))Window=(Window)XamlReader.Load(reader);
             Window.MaxHeight=Math.Max(600,SystemParameters.WorkArea.Height-32);
             // The controller is constructed before Application.Run, which normally installs
@@ -133,7 +140,7 @@ namespace FortsSetup {
             ConfigureGlass();
             UI<Image>("ThemeArt").Source=Image("theme_zors.jpg");UI<Image>("BeforeImage").Source=Image("crosshair_vanilla.png");UI<Image>("IconScene").Source=BattleFrame();UI<Image>("AuthorAvatar").Source=Image("author-full.png");UI<Image>("MatchroomIcon").Source=Image("app_matchroom.png");UI<Image>("KadrIcon").Source=Image("app_kadr.png");
             UI<Image>("AuthorAvatar").SizeChanged+=(s,e)=>{var a=UI<Image>("AuthorAvatar");a.Clip=new RectangleGeometry(new Rect(0,0,a.ActualWidth,a.ActualHeight));};
-            foreach(string id in Engine.LayoutIds){string key=id;layouts[id]=Choice(UI<StackPanel>("LayoutPicker"),"LayoutSeg",L(layoutNames[id]),"HUD",id,()=>SelectLayout(key));layouts[id].Content=HudCard(id,L(layoutNames[id]));}
+            foreach(string id in Engine.LayoutIds){string key=id;layouts[id]=Choice(UI<Panel>("LayoutPicker"),"LayoutSeg",L(layoutNames[id]),"HUD",id,()=>SelectLayout(key));layouts[id].Content=HudCard(id,L(layoutNames[id]));}
             foreach(string id in Engine.SkinIds){string key=id;var b=Choice(UI<StackPanel>("Skins"),"SkinChip",L(skinNames[id]),"Skin",id,()=>{skin=key;UpdateSkinNote();});b.Tag=Image("skin_"+id+".png");b.ToolTip=L(skinNames[id]);skins[id]=b;}
             foreach(var pair in new Dictionary<string,string>{{"scene","Бой"},{"bg_sky","Небо"},{"bg_rocks","Скалы"},{"bg_fire","Огонь"}}){string key=pair.Key;var b=Choice(UI<StackPanel>("Scenes"),"SceneSeg",L(pair.Value),"Scene",key,()=>{var scene=key=="scene"?BattleFrame():Image(key+".png");UI<Image>("SceneBefore").Source=scene;UI<Image>("SceneAfter").Source=scene;});if(key=="scene")b.IsChecked=true;}
             foreach(var pair in crossNames){if(!engine.Crosshairs.Contains(pair.Key))continue;string key=pair.Key;var b=Choice(UI<Panel>("Tiles"),"Tile",L(pair.Value),"Crosshair",key,()=>{cross=key;UpdateCross();UpdateSummary();});b.Tag=Image("crosshair_"+key+".png");b.ToolTip=L(pair.Value);tiles[key]=b;}
@@ -191,6 +198,7 @@ namespace FortsSetup {
             UI<Button>("ToastUpdate").Click+=(s,e)=>DownloadUpdate();
             UI<Button>("ToastLater").Click+=(s,e)=>{updateDismissed=true;RefreshToast();};
             UI<LiquidGlass>("UpdateToast").Source=UI<FrameworkElement>("Backdrop");
+            Action<Window> sheets=w=>{if(w==Window)RefreshToast();};SheetView.OpenChanged+=sheets;Window.Closed+=(s,e)=>SheetView.OpenChanged-=sheets;
             UI<Button>("CheckUpdateBtn").Content=lang=="en"?"Check for updates":"Проверить обновления";
             UI<Button>("FeedbackBtn").Content=lang=="en"?"Report a bug":"Сообщить об ошибке";
             UI<Button>("CheckUpdateBtn").Click+=(s,e)=>CheckUpdates(true);
@@ -253,8 +261,10 @@ namespace FortsSetup {
                 if(shots.Length>0)file=id=="zors"&&shots.Length>2?shots[2]:shots[0];
             }
             var picture=new BitmapImage();picture.BeginInit();picture.CacheOption=BitmapCacheOption.OnLoad;picture.DecodePixelWidth=292;picture.UriSource=new Uri(file);picture.EndInit();picture.Freeze();
-            var card=new StackPanel{Width=148};
-            card.Children.Add(new Squircle{Radius=8,ClipChild=true,Height=83,Child=new Image{Source=picture,Stretch=Stretch.UniformToFill}});
+            var card=new StackPanel();
+            var frame=new Squircle{Radius=8,ClipChild=true,Child=new Image{Source=picture,Stretch=Stretch.UniformToFill}};
+            frame.SizeChanged+=(s,e)=>{if(e.WidthChanged)frame.Height=Math.Round(frame.ActualWidth*9/16);};
+            card.Children.Add(frame);
             card.Children.Add(new TextBlock{Text=title,FontSize=11.5,TextAlignment=TextAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,7,0,0)});
             return card;
         }
@@ -362,15 +372,15 @@ namespace FortsSetup {
         }
         void MakeIcons() {
             var rows=UI<StackPanel>("IconRows");
-            var headers=IconRow(new Thickness(16,8,12,0));
+            var headers=IconRow(new Thickness(12,12,12,0));
             var opacity=new TextBlock{Text=L("Непрозрачность"),Style=(Style)Window.FindResource("RowNote")};
             var size=new TextBlock{Text=L("Размер"),Style=(Style)Window.FindResource("RowNote")};
             Grid.SetColumn(opacity,2);headers.Children.Add(opacity);
             Grid.SetColumn(size,5);headers.Children.Add(size);
             rows.Children.Add(headers);
             foreach(string id in Engine.IconIds){
-                var row=IconRow(new Thickness(16,0,12,0));
-                var image=new Image{Width=30,Height=30};row.Children.Add(image);iconImages[id]=image;
+                var row=IconRow(new Thickness(12,0,12,0));
+                var image=new Image{Width=30,Height=30,HorizontalAlignment=HorizontalAlignment.Left};row.Children.Add(image);iconImages[id]=image;
                 string name=L(iconNames[id]);
                 var label=new TextBlock{Text=name,FontWeight=FontWeights.Medium,VerticalAlignment=VerticalAlignment.Center};
                 Grid.SetColumn(label,1);row.Children.Add(label);
@@ -570,12 +580,12 @@ namespace FortsSetup {
             newVersion=latest;
             string title=String.Format(L("Доступна версия {0}"),latest);
             if(!downloadingUpdate)Visible("UpdateDownloadStatus",false);
-            Text("UpdateText",title);Text("ToastTitle",title);Visible("Update",true);Visible("UpdateDot",true);
-            Text("UpdateStatus",lang=="en"?"Update available":"Есть обновление");
+            Text("ToastTitle",title);Visible("UpdateLink",true);Visible("CheckUpdateBtn",false);Visible("UpdateDot",true);
+            Text("UpdateStatus",title);
             RefreshToast();
         }
         void RefreshToast() {
-            bool show=newVersion!=null&&!updateDismissed&&Page!="WorkPage";
+            bool show=newVersion!=null&&!updateDismissed&&Page!="WorkPage"&&Page!="BackupPage"&&!SheetView.OpenSheets(Window).Any();
             if(show==toastShown)return;toastShown=show;
             var toast=UI<LiquidGlass>("UpdateToast");var shift=toast.RenderTransform as TranslateTransform;
             if(shift==null||shift.IsFrozen)toast.RenderTransform=shift=new TranslateTransform();
@@ -609,7 +619,7 @@ namespace FortsSetup {
                 using(var http=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(8)}){http.DefaultRequestHeaders.UserAgent.ParseAdd("FortsSetup/"+data["version"]);string text=await http.GetStringAsync("https://api.github.com/repos/"+data["repo"]+"/releases/latest");var release=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(text);Version latest;string url=release["html_url"] as string;
                     if(!Version.TryParse(((string)release["tag_name"]).TrimStart('v'),out latest))throw new IOException("Invalid version");
                     if(latest>new Version(data["version"])&&url.StartsWith("https://github.com/",StringComparison.Ordinal)){updateRepo=data["repo"];ShowUpdate(latest);}
-                    else {newVersion=null;RefreshToast();Visible("Update",false);Visible("UpdateDot",false);if(manual)Text("UpdateStatus",(lang=="en"?"Up to date · ":"Установлена актуальная версия · ")+data["version"]);}
+                    else {newVersion=null;RefreshToast();Visible("UpdateLink",false);Visible("CheckUpdateBtn",true);Visible("UpdateDot",false);if(manual)Text("UpdateStatus",(lang=="en"?"Up to date · ":"Установлена актуальная версия · ")+data["version"]);}
                 }
             } catch(Exception e) {Trace.WriteLine("Update check: "+e.Message);if(manual)Text("UpdateStatus",lang=="en"?"Could not check. Try again later.":"Не удалось проверить. Повторите позже.");}
             finally {checkingUpdates=false;Visible("UpdateProgress",false);UI<Button>("CheckUpdateBtn").IsEnabled=true;}
