@@ -174,7 +174,9 @@ namespace FortsSetup {
             UI<Slider>("SizeSlider").ValueChanged+=(s,e)=>UpdateCross();
             UI<CheckBox>("HudSwitch").Click+=(s,e)=>{BuildCursorFiles();UpdateCursor();};UI<CheckBox>("CrossSwitch").Click+=(s,e)=>UpdateCross();UI<CheckBox>("IntroSwitch").Click+=(s,e)=>UpdateSummary();
             UI<Button>("IconsReset").Click+=(s,e)=>{foreach(var slider in iconSliders.Values.Concat(iconSizeSliders.Values))slider.Value=100;};
-            UI<Button>("InstallBtn").Click+=async(s,e)=>await RunInstall(false);
+            // A walk through the sections: "Next" until the last one, which installs.
+            UI<Button>("InstallBtn").Click+=async(s,e)=>{string next=NextStep;if(next!=null)GoTo(next);else await RunInstall(false);};
+            UI<Button>("PrevBtn").Click+=(s,e)=>{int i=Array.IndexOf(Steps,Page);if(i>0)GoTo(Steps[i-1]);};
             UI<Button>("RestoreBtn").Click+=async(s,e)=>await RunInstall(true);
             UI<Button>("DoneBtn").Click+=(s,e)=>Window.Close();UI<Button>("CloseLight").Click+=(s,e)=>Window.Close();UI<Button>("MinLight").Click+=(s,e)=>Window.WindowState=WindowState.Minimized;
             UI<Button>("BackBtn").Click+=async(s,e)=>{ShowPage(lastPage);Visible("BackBtn",false);Visible("DoneBtn",false);UI<StackPanel>("Nav").IsEnabled=true;UI<Button>("ChangeFolder").IsEnabled=true;Ready=Refresh();await Ready;};
@@ -221,6 +223,10 @@ namespace FortsSetup {
             initializing=false;
             Window.Loaded+=async(s,e)=>{Animate(UI<UIElement>("Shell"),UIElement.OpacityProperty,1,220);SlideIn();Ready=Refresh();await Ready;if(selection!=null){UI<CheckBox>("HudSwitch").IsChecked=selection.Hud&&UI<CheckBox>("HudSwitch").IsEnabled;skins[selection.Skin].IsChecked=true;UI<CheckBox>("ClickThroughSwitch").IsChecked=selection.ClickThrough;UI<CheckBox>("CrossSwitch").IsChecked=selection.Crosshair!=null;UI<CheckBox>("IntroSwitch").IsChecked=selection.SkipIntro;SetIconValues(selection.Icons,selection.IconSizes);UpdateCross();}if(PreferredPage!=null)foreach(string nav in NavNames)if((string)UI<RadioButton>(nav).Tag==PreferredPage&&nav!="NavBackup")UI<RadioButton>(nav).IsChecked=true;CheckUpdates();};
         }
+        // The sections Install walks through, in order; the menu background installs on its own.
+        static readonly string[] Steps={"HudPage","CrossPage","CursorPage","IconsPage"};
+        string NextStep {get{int i=Array.IndexOf(Steps,Page);return i>=0&&i<Steps.Length-1?Steps[i+1]:null;}}
+        void GoTo(string page) {foreach(string nav in NavNames)if((string)UI<RadioButton>(nav).Tag==page)UI<RadioButton>(nav).IsChecked=true;}
         static readonly string[] NavNames={"NavHud","NavCross","NavCursor","NavIcons","NavBackground","NavBackup","NavAbout"};
         static readonly string[] PageNames={"HudPage","CrossPage","CursorPage","IconsPage","BackgroundPage","BackupPage","AboutPage"};
         // Glass only where a picture is really behind it: the scene picker over the crosshair preview.
@@ -480,7 +486,7 @@ namespace FortsSetup {
             if(previous!=name)EnterPage(previous,name);
             if(name!="WorkPage"){
                 bool backup=name=="BackupPage",about=name=="AboutPage";
-                UI<Button>("InstallBtn").Content=L(name=="BackgroundPage"?"Установить фон":"Установить");Visible("InstallBtn",!backup&&!about);Visible("RestoreBtn",backup);UI<Button>("InstallBtn").IsDefault=!backup;UI<Button>("RestoreBtn").IsDefault=backup;UI<StackPanel>("Loadout").Visibility=backup||about?Visibility.Hidden:Visibility.Visible;
+                UI<Button>("InstallBtn").Content=L(name=="BackgroundPage"?"Установить фон":NextStep!=null?"Далее":"Установить");Visible("PrevBtn",Array.IndexOf(Steps,name)>0);Visible("InstallBtn",!backup&&!about);Visible("RestoreBtn",backup);UI<Button>("InstallBtn").IsDefault=!backup;UI<Button>("RestoreBtn").IsDefault=backup;UI<StackPanel>("Loadout").Visibility=backup||about?Visibility.Hidden:Visibility.Visible;
                 foreach(string nav in NavNames){var item=UI<RadioButton>(nav);if((string)item.Tag==name){Window.UpdateLayout();SelectionPill.Place(UI<StackPanel>("Nav"),UI<FrameworkElement>("NavPill"),false,Window.IsLoaded);break;}}
             }
             ShowDock(name!="AboutPage");
@@ -516,7 +522,17 @@ namespace FortsSetup {
             UI<Panel>("Tiles").IsEnabled=o.Crosshair!=null;UI<Grid>("SizeControls").IsEnabled=o.Crosshair!=null;UI<Grid>("ColourControls").IsEnabled=o.Crosshair!=null&&!Engine.PreservesCrosshairColours(cross);UI<StackPanel>("Skins").IsEnabled=o.Hud;
             bool changes=iconsChanged||(Installed!=null&&o.SkipIntro!=Installed.SkipIntro);
             UI<CheckBox>("RestoreBackgroundSwitch").IsEnabled=Installed!=null&&(Installed.MenuBackground||Installed.ScreensBackground);
-            UI<Button>("InstallBtn").IsEnabled=!busy&&statusReady&&Engine.IsGame(game)&&(Page=="BackgroundPage"?(o.MenuBackground!=null||o.ScreensBackground!=null||o.RestoreBackground):(o.Hud||o.Crosshair!=null||o.Cursor!=null||changes||Page!="IconsPage"));
+            UI<Button>("InstallBtn").IsEnabled=!busy&&(NextStep!=null||statusReady&&Engine.IsGame(game)&&(Page=="BackgroundPage"?(o.MenuBackground!=null||o.ScreensBackground!=null||o.RestoreBackground):(o.Hud||o.Crosshair!=null||o.Cursor!=null||changes||Page!="IconsPage")));
+        }
+        // A check on the tiles of what the game has now; the chosen tile can be something else.
+        void MarkInGame(PackStatus status) {
+            Action<RadioButton,string,bool,bool> mark=(tile,title,on,keepTip)=>{
+                InGame.SetIs(tile,on);
+                tile.ToolTip=on?title+" · "+L("сейчас в игре"):keepTip?title:null;
+            };
+            foreach(var pair in layouts)mark(pair.Value,L(layoutNames[pair.Key]),status.HudInstalled&&status.Layout==pair.Key,false);
+            foreach(var pair in tiles)mark(pair.Value,L(crossNames[pair.Key]),status.Crosshair==pair.Key,false);
+            foreach(var pair in cursorTiles)mark(pair.Value,CursorTitle(pair.Key),status.Cursor==pair.Key,true);
         }
         async Task Refresh() {
             int version=++refreshVersion;statusReady=false;UpdateSummary();
@@ -530,6 +546,7 @@ namespace FortsSetup {
                 // Installed state is informational; never change the user's selected layout/theme here.
                 if(!customizationChosen&&status.Customization!=null){customization=status.Customization.Clone();customizationChosen=true;}
                 SetIconValues(status.Icons,status.IconSizes);UI<CheckBox>("IntroSwitch").IsChecked=status.SkipIntro;
+                MarkInGame(status);
                 if(initializing)return;
                 ShowInstalledCursor(status);
                 Text("HudNote",L(status.Layout==Layout?"Уже стоит. Переустановка ничего не сломает":"Оригиналы сохраняются, вернуть можно одной кнопкой"));

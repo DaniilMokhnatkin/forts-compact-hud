@@ -67,9 +67,9 @@ static class PreferencesTests {
    Check(saved.Selection.MenuBackground.SequenceEqual(before.MenuBackground)&&saved.Selection.MenuBackgroundSource.SequenceEqual(before.MenuBackgroundSource),"background and reversible crop survive reopening");
    Check(Directory.GetFiles(dir,"*.dds").Length==2,"background sources use binary sidecars");
    Check(new FileInfo(Path.Combine(dir,"settings.json")).Length<10000,"settings metadata stays small");
-   var reopened=new WindowController(pack,game,saved.Language,true,saved.Selection,store);reopened.PreferredPage=saved.Page;reopened.Window.Show();Ready(reopened);
+   var reopened=new WindowController(pack,game,saved.Language,true,saved.Selection,store);reopened.Window.Show();Ready(reopened);
    Check(reopened.Layout=="tactical"&&reopened.Selection().Size==145&&!reopened.Selection().ClickThrough&&reopened.Selection().Crosshair==null,"new window restores toggles and size");
-   Check(reopened.Page=="BackgroundPage"&&reopened.Selection().MenuBackground.SequenceEqual(before.MenuBackground),"new window restores page and background");
+   Check(reopened.Page=="HudPage"&&reopened.Selection().MenuBackground.SequenceEqual(before.MenuBackground),"new window opens on the first section and restores the background");
    Check(reopened.CursorChoice=="classic"&&reopened.Selection().CursorSize==70&&reopened.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(before.CursorTextures["mouse_normal.dds"]),"new window restores the cursor set and size");
    reopened.CompleteSelfUpdate("fixture.exe",file=>{Check(store.Load().Selection.Size==145,"choices are saved before updater starts");});
    saved=store.Load();saved.Language="en";saved.Selection.Skin="dlc2";saved.Selection.Color="cyan";saved.Selection.ColorChoice="cyan";saved.Selection.CrosshairChoice="neo_star";

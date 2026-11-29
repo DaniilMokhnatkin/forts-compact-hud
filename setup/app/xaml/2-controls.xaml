@@ -280,8 +280,10 @@
               <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
               <ContentPresenter x:Name="Body" TextElement.Foreground="{TemplateBinding Foreground}"/>
               <Border x:Name="Ring" CornerRadius="8" BorderBrush="Transparent" BorderThickness="2" Margin="0,0,0,18" IsHitTestVisible="False"/>
+              <Border x:Name="InGameBadge" Width="15" Height="15" CornerRadius="7.5" Background="#30D158" BorderBrush="#1C1C1F" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" Visibility="Collapsed" IsHitTestVisible="False"><Path Data="M3.4,6.4 L5.4,8.4 L8.8,4.4" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="f:InGame.Is" Value="True"><Setter TargetName="InGameBadge" Property="Visibility" Value="Visible"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Body" Property="TextElement.Foreground" Value="{StaticResource Label}"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -403,11 +405,13 @@
                          RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Border>
                 <Border x:Name="Ring" CornerRadius="8" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0"/>
+                <Border x:Name="InGameBadge" Width="15" Height="15" CornerRadius="7.5" Background="#30D158" BorderBrush="#1C1C1F" BorderThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" Visibility="Collapsed" IsHitTestVisible="False"><Path Data="M3.4,6.4 L5.4,8.4 L8.8,4.4" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
               </Grid>
               <TextBlock x:Name="Name" Text="{TemplateBinding Content}" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" FontSize="11"
                          Foreground="{StaticResource SecondaryText}"/>
             </StackPanel>
             <ControlTemplate.Triggers>
+              <Trigger Property="f:InGame.Is" Value="True"><Setter TargetName="InGameBadge" Property="Visibility" Value="Visible"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Well" Property="Background" Value="#17FFFFFF"/>
                 <Setter TargetName="Name" Property="Foreground" Value="{StaticResource Label}"/>

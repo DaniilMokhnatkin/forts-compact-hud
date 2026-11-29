@@ -53,7 +53,7 @@
                     <Grid Margin="12,9">
                       <StackPanel Margin="0,0,48,0">
                         <TextBlock Text="Строить сквозь прозрачный HUD" Style="{StaticResource RowTitle}"/>
-                        <TextBlock Text="Выключи, чтобы прозрачная область HUD блокировала мышь" Style="{StaticResource RowNote}"/>
+                        <TextBlock Text="Пустые места HUD пропускают клики, карточки и кнопки — нет" Style="{StaticResource RowNote}"/>
                       </StackPanel>
                       <CheckBox x:Name="ClickThroughSwitch" Style="{StaticResource Switch}" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Строительство сквозь прозрачный HUD"/>
                     </Grid>

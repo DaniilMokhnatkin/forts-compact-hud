@@ -24,7 +24,7 @@ $script:English = @{
     "Компактный HUD в бою" = "Compact HUD in a match"; "Установить компактный HUD" = "Install the compact HUD"
     "Иконки на 20% меньше, панель ниже" = "Icons 20% smaller, panel lower"; "Экран игры" = "Game screen"
     "Строить сквозь прозрачный HUD" = "Build through transparent HUD"
-    "Выключи, чтобы прозрачная область HUD блокировала мышь" = "Turn off to make the transparent HUD block the mouse"
+    "Пустые места HUD пропускают клики, карточки и кнопки — нет" = "Empty parts of the HUD let clicks through; cards and buttons do not"
     "Ресурсы" = "Resources"; "«запас / лимит» по центру, над иконками" = '“stock / cap” in the centre, above the icons'
     "Кнопки" = "Buttons"; "сетка, двери, раскосы, пауза и меню в один ряд" = "grid, doors, bracing, pause and menu in one row"
     "Направление оружия" = "Weapon facing"; "открывается над рядом кнопок" = "opens above the button row"
@@ -325,6 +325,8 @@ $script:English['Не выбрано — будет от HUD'] = 'Not chosen —
 $script:English['Позже'] = 'Later'
 $script:English['Установить обновление сейчас?'] = 'Install the update now?'
 $script:English['Доступно обновление'] = 'Update available'
+
+$script:English['сейчас в игре'] = 'in the game now'
 
 function Lower-First([string]$s) { $s.Substring(0, 1).ToLower() + $s.Substring(1) }
 

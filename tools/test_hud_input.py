@@ -55,12 +55,15 @@ class HudInputTests(unittest.TestCase):
         before = copy.deepcopy(globals_)
         allow_transparent_backings(globals_)
         paths = ui.unique_paths(ui.find_root(globals_))
-        for name in ("PanelLeft", "PanelCenter", "PanelCenterL", "PanelCenterR", "ResourcePanel", "HUDItems"):
+        for name in ("PanelLeft", "PanelCenter", "PanelCenterL", "PanelCenterR", "ResourcePanel"):
             with self.subTest(panel=name):
                 self.assertIs(paths[PANEL + "/" + name][2].get("BlocksMouse"), False)
         # The repair affects input only: no geometry, sprites, names or control
         # paths change, and actual buttons keep their existing input settings.
         old = ui.unique_paths(ui.find_root(before))
+        strip = PANEL + "/HUDItems"
+        self.assertIsNot(paths[strip][2].get("BlocksMouse"), False)
+        self.assertEqual(paths[strip][2].get("BlocksMouse"), old[strip][2].get("BlocksMouse"))
         self.assertEqual(set(paths), set(old))
         for path, (_, node, control) in paths.items():
             previous = old[path][2]

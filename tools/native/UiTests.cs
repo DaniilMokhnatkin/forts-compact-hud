@@ -30,6 +30,16 @@ static class NativeUiTests {
             var engine=new Engine(Path.Combine(root,"setup"));engine.Install(game,new Options{Hud=true,Layout="zors"},null);
             c=new WindowController(Path.Combine(root,"setup"),game,"ru",false);c.Window.Show();Wait(()=>c.Ready!=null&&c.Ready.IsCompleted);Pump(100);
             Check(c.Installed.Layout=="zors","fixture really has Zors installed");
+            Check(c.UI<Panel>("LayoutPicker").Children.OfType<RadioButton>().Single(b=>InGame.GetIs(b)).Tag.Equals("zors")&&c.Page=="HudPage","the installed HUD is marked and the window opens on the first section");
+            {var next=c.UI<Button>("InstallBtn");var prev=c.UI<Button>("PrevBtn");string hudBefore=Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"));
+             Check(next.Content.ToString()=="Далее"&&prev.Visibility!=Visibility.Visible,"the first section offers Next and no Back");
+             var walked=new System.Collections.Generic.List<string>();
+             for(int i=0;i<3;i++){next.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Pump(30);walked.Add(c.Page);}
+             Check(walked.SequenceEqual(new[]{"CrossPage","CursorPage","IconsPage"})&&next.Content.ToString()=="Установить"&&prev.Visibility==Visibility.Visible,"Next walks HUD, crosshair, cursor and icons; the last step installs");
+             Check(Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"))==hudBefore,"walking through the sections installs nothing");
+             prev.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Pump(30);
+             Check(c.Page=="CursorPage","Back returns to the previous section");
+             c.UI<RadioButton>("NavHud").IsChecked=true;Pump(30);}
             Check(c.Layout=="compact"&&c.Theme.Current=="default","startup stays Compact/neutral even with Zors installed");
             Check(c.Window.OwnedWindows.Count==0,"startup does not open gallery");
             double normalWidth=c.Window.ActualWidth,normalHeight=c.Window.ActualHeight,normalLeft=c.Window.Left,normalTop=c.Window.Top;
@@ -272,7 +282,7 @@ static class NativeUiTests {
             c.UI<Slider>("CursorSizeSlider").Value=100;
             var swatch=c.UI<Panel>("CursorSwatches").Children.OfType<RadioButton>().Single(b=>(string)b.Tag=="green");swatch.IsChecked=true;
             Check(c.Selection().CursorColor=="green"&&!c.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(tahoe),"cursor colour changes the texture");
-            Check(c.UI<Button>("InstallBtn").Content.ToString()=="Установить"&&c.UI<TextBlock>("Summary").Text.Contains("Курсор «"),"cursor choice appears in the summary");
+            Check(c.UI<Button>("InstallBtn").Content.ToString()=="Далее"&&c.UI<TextBlock>("Summary").Text.Contains("Курсор «"),"cursor choice appears in the summary");
             c.SelectCursor("mushroom");Pump(600);
             Check(c.UI<FrameworkElement>("CursorColourRow").Visibility==Visibility.Collapsed,"a set with fixed colours hides the swatches");
             c.SelectCursor("tahoe");Check(c.Selection().CursorColor=="green","a set with fixed colours does not replace the colour the player picked");
@@ -336,7 +346,7 @@ static class NativeUiTests {
             c.Window.Close();
             var reduced=new WindowController(Path.Combine(root,"setup"),game,"en",true);reduced.Window.Show();Wait(()=>reduced.Ready!=null&&reduced.Ready.IsCompleted);reduced.SelectLayout("zors");
             Check(!((SolidColorBrush)reduced.Window.Resources["Accent"]).HasAnimatedProperties,"reduced motion applies theme immediately");
-            Check(reduced.UI<Button>("InstallBtn").Content.ToString()=="Install","English UI translated");
+            Check(reduced.UI<Button>("InstallBtn").Content.ToString()=="Next","English UI translated");
             // The translation table is case-insensitive: a lower-case twin would silently rename a title.
             var cursorNav=(StackPanel)reduced.UI<RadioButton>("NavCursor").Content;
             Check(cursorNav.Children.OfType<TextBlock>().Any(t=>t.Text=="Cursor")&&reduced.UI<Panel>("CursorTiles").Children.OfType<RadioButton>().Any(t=>(string)t.Content=="Glass"),"English cursor page and its sets are translated");

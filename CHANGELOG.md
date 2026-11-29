@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.20.3 — 2026-11-29
+
+- "Build through transparent HUD" is smarter: the big empty backings let clicks
+  through to the world, while the build strip (cards and the gaps between them)
+  and button groups keep catching the mouse. No more dead band at the bottom of
+  the screen, and no camera drag or device picked behind the strip.
+  Read-only pictures let clicks through too: the resource plates, the commander
+  portrait and reactor bars (the ult circle and reactor buttons still work), the
+  enemy commander and the spy panel with the enemy's resources (its magnifier works).
+  Only mouse flags of pictures change: the HUD files keep exactly the controls
+  of 1.20.1 (an extra invisible control under the cards crashed Forts in testing).
+- Install is a walk again: **Next** goes HUD, Crosshair, Cursor, Icons, and only
+  the last step installs; **Back** returns. The menu background installs on its own.
+- The installer always opens on the HUD section.
+- What is in the game now is marked: a green check on the installed HUD,
+  crosshair and cursor set, even while another one is chosen.
+
 ## 1.20.1 — 2026-11-29
 
 - Starkoff: new **Category tabs** switch in the HUD settings. Without the tabs the

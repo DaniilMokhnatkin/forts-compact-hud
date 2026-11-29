@@ -48,6 +48,13 @@ namespace FortsSetup {
         }
     }
 
+    // Marks the choice that is installed in the game right now (a check badge on its tile).
+    public static class InGame {
+        public static readonly DependencyProperty IsProperty=DependencyProperty.RegisterAttached("Is",typeof(bool),typeof(InGame),new PropertyMetadata(false));
+        public static bool GetIs(DependencyObject element){return (bool)element.GetValue(IsProperty);}
+        public static void SetIs(DependencyObject element,bool value){element.SetValue(IsProperty,value);}
+    }
+
     // Slides a section open or closed instead of letting it pop in.
     public static class Reveal {
         static readonly DependencyProperty WantedProperty=DependencyProperty.RegisterAttached("Wanted",typeof(bool?),typeof(Reveal));

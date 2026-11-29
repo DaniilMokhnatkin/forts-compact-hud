@@ -11,8 +11,8 @@ using System.Linq;
 [assembly:AssemblyTitle("Forts Setup")]
 [assembly:AssemblyProduct("Forts Setup")]
 [assembly:AssemblyDescription("Native HUD, crosshair and cursor installer for Forts")]
-[assembly:AssemblyVersion("1.20.1.0")]
-[assembly:AssemblyFileVersion("1.20.1.0")]
+[assembly:AssemblyVersion("1.20.3.0")]
+[assembly:AssemblyFileVersion("1.20.3.0")]
 namespace FortsSetup {
     public static class EmbeddedPack {
         public static string Extract() {
@@ -57,7 +57,6 @@ namespace FortsSetup {
                         CursorColor=installed.CursorColor,CursorSize=installed.CursorSize,Cursor=CursorArt.Sets.Any(c=>c.Id==installed.Cursor)?installed.Cursor:null};
                 }catch(Exception e){System.Diagnostics.Trace.WriteLine("Read installed preferences: "+e.Message);}
                 var controller=new WindowController(pack,game,language,args.Any(a=>a.TrimStart('-').Equals("NoMotion",StringComparison.OrdinalIgnoreCase)),selection,preferences);
-                controller.PreferredPage=saved==null?null:saved.Page;
                 app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,"Forts Setup",MessageBoxButton.OK,MessageBoxImage.Error);e.Handled=true;};
                 return app.Run(controller.Window);
             } catch(Exception e){MessageBox.Show(e.Message,"Forts Setup",MessageBoxButton.OK,MessageBoxImage.Error);return 1;}
