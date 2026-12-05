@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.20.4 — 2026-12-06
+
+- The hand stays centered on the beam when you change the cursor size.
+- Cursor size now ranges from 10% to 100% in 5% steps.
+- Import DDS cursor textures, including the BC7 format used by Forts.
+  At 100%, game-ready 64×64 cursors retain their original size and pixels.
+
 ## 1.20.3 — 2026-11-29
 
 - "Build through transparent HUD" is smarter: the big empty backings let clicks
