@@ -66,8 +66,8 @@
                         <TextBlock Text="Размер" Style="{StaticResource RowTitle}"/>
                         <TextBlock x:Name="CursorSizeValue" Text="100%" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryText}"/>
                         <Slider x:Name="CursorSizeSlider" Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource SizeRange}"
-                                Minimum="50" Maximum="100" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10"
-                                AutomationProperties.Name="Размер курсора в процентах" ToolTip="От 50 до 100% размера курсора игры."/>
+                                Minimum="10" Maximum="100" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10"
+                                AutomationProperties.Name="Размер курсора в процентах" ToolTip="От 10 до 100% исходного размера курсора."/>
                       </Grid>
                     </StackPanel>
                   </StackPanel>

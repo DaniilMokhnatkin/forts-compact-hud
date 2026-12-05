@@ -12,6 +12,7 @@ namespace FortsSetup {
     public sealed class SavedCursor {
         public string Image;
         public double HotX, HotY;
+        public bool CenteredPan;
     }
     public sealed class SavedPreferences {
         public int Schema=1;
@@ -32,7 +33,8 @@ namespace FortsSetup {
             string hash=ContentHash(data);
             string file=ImageFile(hash);if(!File.Exists(file))AtomicWrite(file,data);return hash;
         }
-        public const int MaxCursorPng=4*1024*1024;
+        // A decoded 1024 × 1024 BGRA image can need slightly more than 4 MiB as a PNG.
+        public const int MaxCursorPng=5*1024*1024;
         static readonly byte[] PngSignature={0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A};
         static bool IsCursorPng(byte[] data){return data!=null&&data.Length>PngSignature.Length&&data.Length<=MaxCursorPng&&data.Take(PngSignature.Length).SequenceEqual(PngSignature);}
         // JSON has no NaN or infinity; one of them would make the whole profile unreadable.
@@ -45,7 +47,7 @@ namespace FortsSetup {
                 string hash=ContentHash(p.Value.Png),file=ImageFile(hash,".png");
                 // Replaces a damaged sidecar as well as writing a missing one.
                 if(!File.Exists(file)||new FileInfo(file).Length!=p.Value.Png.Length||ContentHash(File.ReadAllBytes(file))!=hash)AtomicWrite(file,p.Value.Png);
-                saved[p.Key]=new SavedCursor{Image=hash,HotX=Finite(p.Value.HotX),HotY=Finite(p.Value.HotY)};
+                saved[p.Key]=new SavedCursor{Image=hash,HotX=Finite(p.Value.HotX),HotY=Finite(p.Value.HotY),CenteredPan=p.Value.CenteredPan};
             }
             return saved.Count>0?saved:null;
         }
@@ -56,7 +58,7 @@ namespace FortsSetup {
                 try{
                     string file=ImageFile(p.Value.Image,".png");if(new FileInfo(file).Length>MaxCursorPng)continue;
                     byte[] data=File.ReadAllBytes(file);if(!IsCursorPng(data)||ContentHash(data)!=p.Value.Image)continue;
-                    sources[p.Key]=new CursorSource{Png=data,HotX=Finite(p.Value.HotX),HotY=Finite(p.Value.HotY)};
+                    sources[p.Key]=new CursorSource{Png=data,HotX=Finite(p.Value.HotX),HotY=Finite(p.Value.HotY),CenteredPan=p.Value.CenteredPan};
                 }catch(Exception e){System.Diagnostics.Trace.WriteLine("Load cursor image: "+e.Message);}
             }
             return sources.Count>0?sources:null;
@@ -106,7 +108,7 @@ namespace FortsSetup {
                 if(!Engine.IsCursorId(o.Cursor))o.Cursor=null;
                 if(!Engine.IsCursorId(o.CursorChoice))o.CursorChoice=null;
                 if(!Engine.CursorColors.Contains(o.CursorColor))o.CursorColor="black";
-                o.CursorSize=Math.Max(50,Math.Min(100,o.CursorSize/5*5));
+                o.CursorSize=Math.Max(Engine.MinCursorSize,Math.Min(100,o.CursorSize/5*5));
                 // Textures are rendered again from the selection; only the custom artwork is stored.
                 o.CursorTextures=null;o.CursorSources=LoadCursors(state.CursorImages);
                 if(state.Language!="en")state.Language="ru";

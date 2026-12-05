@@ -78,8 +78,8 @@ namespace FortsSetup {
             DockPanel.SetDock(cancel,Dock.Right);footer.Children.Add(cancel);cancel.Click+=(s,e)=>Close();
             Draw();
         }
-        Point Clamp(Point p){return new Point(Math.Max(0,Math.Min(image.Bitmap.PixelWidth-1,Math.Floor(p.X))),Math.Max(0,Math.Min(image.Bitmap.PixelHeight-1,Math.Floor(p.Y))));}
-        void Pick(Point at){SetHotspot(new Point((at.X-left)/scale,(at.Y-top)/scale));}
+        Point Clamp(Point p){return new Point(Math.Max(0,Math.Min(image.Bitmap.PixelWidth-1,p.X)),Math.Max(0,Math.Min(image.Bitmap.PixelHeight-1,p.Y)));}
+        void Pick(Point at){SetHotspot(new Point(Math.Floor((at.X-left)/scale),Math.Floor((at.Y-top)/scale)));}
         public void SetHotspot(Point pixel){Hotspot=Clamp(pixel);Draw();}
         void Draw() {
             Canvas.SetLeft(ring,left+(Hotspot.X+0.5)*scale-11);Canvas.SetTop(ring,top+(Hotspot.Y+0.5)*scale-11);
@@ -89,8 +89,7 @@ namespace FortsSetup {
                 var box=WindowController.OpaqueBounds(texture);
                 result.RenderTransform=new TranslateTransform(Math.Round(64-(box.X+box.Width/2.0)*2),Math.Round(64-(box.Y+box.Height/2.0)*2));
                 double lost=CursorArt.ClippedFraction(candidate,role);
-                // a click point far from the edge can also force the art to shrink
-                bool shrunk=box.Height<(role==CursorRole.Pointer?59:role==CursorRole.Link?43:34)*percent/100.0*0.8;
+                bool shrunk=box.Height<WindowController.OpaqueBounds(image.Bitmap).Height*percent/100.0-1;
                 note.Text=lost>0.02?String.Format(T("Обрежется примерно {0}% картинки: игра не рисует ничего левее и выше точки клика.","About {0}% of the picture will be cut off: the game draws nothing left of or above the click point."),Math.Max(1,(int)Math.Round(lost*100))):
                     shrunk?T("Картинка уменьшится, чтобы поместиться с этой точкой клика.","The picture is made smaller to fit with this click point."):
                     T("Картинка помещается целиком.","The whole picture fits.");

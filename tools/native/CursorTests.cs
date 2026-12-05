@@ -103,6 +103,35 @@ static class CursorTests {
     }
 
     // ------------------------------------------------------------ tests
+    static void CursorRegression(){
+        var full=Box(Pixels(CursorArt.RenderStock("classic",CursorRole.Pan,"white",100)),64,128);
+        var half=Box(Pixels(CursorArt.RenderStock("classic",CursorRole.Pan,"white",50)),64,128);
+        Check(Math.Abs(full.X+full.Width/2.0-half.X-half.Width/2.0)<=1
+            &&Math.Abs(full.Y+full.Height/2.0-half.Y-half.Height/2.0)<=1,
+            "shrinking the beam hand keeps it centred in the game's 40x40 sprite region");
+        foreach(var role in CursorArt.Roles){
+            var stock=CursorArt.RenderStock("classic",role,"white",100);
+            foreach(var path in new[]{Save("stock.png",Png(stock)),Save("stock.dds",CursorArt.ToDds(stock))}){
+                var imported=CursorArt.Load(path,role);
+                Check(Pixels(CursorArt.Compose(imported,role,100)).SequenceEqual(Pixels(stock)),
+                    "reimporting the "+role+" "+Path.GetExtension(path)+" at 100% preserves every pixel");
+            }
+        }
+        var loose=Image(64,64,(x,y)=>x>=28&&x<40&&y>=26&&y<42);
+        var hand=CursorArt.Load(Save("unpositioned.png",Png(loose)),CursorRole.Pan);
+        var placed=Box(Pixels(CursorArt.Compose(hand,CursorRole.Pan,100)),64,128);
+        Check(placed==new Int32Rect(14,12,12,16),"a 64x64 PNG outside the beam sprite is centred at native resolution");
+        foreach(var set in CursorArt.Sets)foreach(var role in CursorArt.Roles){
+            var tiny=Box(Pixels(CursorArt.RenderStock(set.Id,role,set.DefaultColor,10)),64,64);
+            Check(!tiny.IsEmpty&&tiny.Width<=7&&tiny.Height<=7,set.Id+" "+role+" is visible at 10%");
+            if(role==CursorRole.Pan)Check(Math.Abs(tiny.X+tiny.Width/2.0-20)<=1&&Math.Abs(tiny.Y+tiny.Height/2.0-20)<=1,
+                set.Id+" beam hand stays centred at 10%");
+        }
+        var pixel=new CursorImage{Bitmap=Image(1,1,(x,y)=>true),Hotspot=new Point(0,0)};
+        var smallest=Box(Pixels(CursorArt.Compose(pixel,CursorRole.Pointer,10)),64,64);
+        Check(smallest==new Int32Rect(0,0,1,1),"the smallest import retains a visible pixel");
+    }
+
     static void Contract(){
         Check(CursorArt.TextureSize==64&&CursorArt.Roles.SequenceEqual(new[]{CursorRole.Pointer,CursorRole.Link,CursorRole.Pan}),"texture size and role order");
         Check(String.Join(",",CursorArt.Roles.Select(CursorArt.FileName))=="mouse_normal.dds,mouse_link.dds,mouse_pan.dds","game file names");
@@ -125,7 +154,8 @@ static class CursorTests {
                     var p=Pixels(image);var box=Box(p,64,128);
                     if(box.IsEmpty)throw new Exception("empty "+what);
                     if(role!=CursorRole.Pan&&!Near(p,64,(int)hot.X,(int)hot.Y,1))throw new Exception("click point is not covered "+what);
-                    if(role==CursorRole.Pan&&(box.X>3||box.Y>3))throw new Exception("pan art does not start at the click point "+what+" "+box);
+                    if(role==CursorRole.Pan&&(Math.Abs(box.X+box.Width/2.0-20)>1.5||Math.Abs(box.Y+box.Height/2.0-20)>1.5||
+                        box.X+box.Width>40||box.Y+box.Height>40))throw new Exception("pan art is not centred in the beam sprite "+what+" "+box);
                     if(box.X+box.Width>63||box.Y+box.Height>63)throw new Exception("art touches the far edge "+what+" "+box);
                     // Only the finger's far side may be near column 0; nothing of a link hand is cut on the left.
                     if(role==CursorRole.Link&&Enumerable.Range(0,64).Any(y=>A(p,64,0,y)>=200))throw new Exception("link art is cut on the left "+what);
@@ -134,9 +164,9 @@ static class CursorTests {
                     Point auto=CursorArt.AutoHotspot(image,role);
                     if(role!=CursorRole.Pan&&(Math.Abs(auto.X-hot.X)>2||Math.Abs(auto.Y-hot.Y)>2))throw new Exception("auto hotspot "+auto+" for "+what);
                     if(percent==100){
-                        int height=box.Y+box.Height;
+                        int height=box.Height;
                         if(height<heights[role][0]||height>heights[role][1])throw new Exception("height "+height+" for "+what);
-                        if(color==set.DefaultColor)sizes.Add(role+" "+box.X+".."+(box.X+box.Width-1)+" x "+box.Y+".."+(height-1));
+                        if(color==set.DefaultColor)sizes.Add(role+" "+box.X+".."+(box.X+box.Width-1)+" x "+box.Y+".."+(box.Y+height-1));
                     }else if(color==set.DefaultColor){
                         double full=Box(Pixels(CursorArt.RenderStock(set.Id,role,color,100)),64,128).Height;
                         if(Math.Abs(box.Height-full*percent/100)>3.5)throw new Exception("scaled height "+box.Height+" of "+full+" for "+what);
@@ -171,7 +201,7 @@ static class CursorTests {
         }
         Reject(()=>CursorArt.RenderStock("nope",CursorRole.Pointer,"black",100),"reject unknown set");
         Reject(()=>CursorArt.RenderStock("tahoe",CursorRole.Pointer,"teal",100),"reject unknown colour");
-        Reject(()=>CursorArt.RenderStock("tahoe",CursorRole.Pointer,"black",49),"reject size below 50 percent");
+        Reject(()=>CursorArt.RenderStock("tahoe",CursorRole.Pointer,"black",9),"reject size below 10 percent");
         Reject(()=>CursorArt.RenderStock("tahoe",CursorRole.Pointer,"black",101),"reject size above 100 percent");
         Reject(()=>CursorArt.RenderPreview("tahoe",CursorRole.Pointer,"black",Double.NaN),"reject invalid preview size");
     }
@@ -192,14 +222,31 @@ static class CursorTests {
         var premultiplied=new byte[64*64*4];premultiplied[0]=premultiplied[1]=premultiplied[2]=premultiplied[3]=128;
         byte[] converted=CursorArt.ToDds(BitmapSource.Create(64,64,96,96,PixelFormats.Pbgra32,null,premultiplied,256));
         Check(converted[128]==255&&converted[129]==255&&converted[130]==255&&converted[131]==128,"premultiplied pixels are converted to straight alpha");
-        var wide=new byte[128+8*4*4];Buffer.BlockCopy(dds,0,wide,0,128);Buffer.BlockCopy(BitConverter.GetBytes(4),0,wide,12,4);Buffer.BlockCopy(BitConverter.GetBytes(8),0,wide,16,4);
+        var wide=new byte[128+8*4*4];
+        Buffer.BlockCopy(dds,0,wide,0,128);
+        Buffer.BlockCopy(BitConverter.GetBytes(4),0,wide,12,4);
+        Buffer.BlockCopy(BitConverter.GetBytes(8),0,wide,16,4);
+        Buffer.BlockCopy(BitConverter.GetBytes(32),0,wide,20,4);
         var small=CursorArt.FromDds(wide);
         Check(small.PixelWidth==8&&small.PixelHeight==4,"FromDds reads other sizes");
         Reject(()=>CursorArt.ToDds(CursorArt.RenderPreview("tahoe",CursorRole.Pointer,null,128)),"reject non 64x64 texture");
         Reject(()=>CursorArt.FromDds(dds.Take(1000).ToArray()),"reject truncated DDS");
         Reject(()=>CursorArt.FromDds(new byte[200]),"reject data without DDS magic");
         string compressed=Path.Combine(root,@"setup\payload\crosshairs\cross\mouse_target.dds");
-        if(File.Exists(compressed))Reject(()=>CursorArt.FromDds(File.ReadAllBytes(compressed)),"reject compressed DDS");
+        if(File.Exists(compressed))Check(CursorArt.Load(compressed,CursorRole.Pointer).Bitmap.PixelWidth==64,"load the project's compressed DDS");
+        // A 4x4 BC7 mode-6 block with both endpoints set to BGRA(10,20,30,40).
+        var bc7=new byte[148+16];
+        Buffer.BlockCopy(dds,0,bc7,0,128);
+        foreach(var field in new[]{new[]{8,0x81007},new[]{12,4},new[]{16,4},new[]{20,16},new[]{80,4},new[]{84,0x30315844},
+            new[]{128,98},new[]{132,3},new[]{140,1}})Buffer.BlockCopy(BitConverter.GetBytes(field[1]),0,bc7,field[0],4);
+        ulong bits=0x40;int shift=7;
+        foreach(int value in new[]{15,15,10,10,5,5,20,20}){bits|=(ulong)value<<shift;shift+=7;}
+        Buffer.BlockCopy(BitConverter.GetBytes(bits),0,bc7,148,8);
+        var decoded=CursorArt.Load(Save("bc7.dds",bc7),CursorRole.Pointer);
+        Check(Pixels(decoded.Bitmap).SequenceEqual(Enumerable.Range(0,16).SelectMany(i=>new byte[]{10,20,30,40})),"BC7 import preserves colour and alpha");
+        RejectFile(bc7.Take(160).ToArray(),"truncated.dds","reject truncated BC7 block data");
+        Buffer.BlockCopy(BitConverter.GetBytes(2),0,bc7,140,4);
+        RejectFile(bc7,"array.dds","reject a DDS texture array");
     }
 
     static void Files(){
@@ -239,15 +286,16 @@ static class CursorTests {
         Check(sequenced.Bitmap.PixelWidth==48&&sequenced.Hotspot==new Point(9,9),"ANI follows the sequence chunk for the first frame");
 
         var centre=Icon(2,new Entry(32,32,16,16,Dib(32,32,32,(x,y)=>BlockAt(x,y)?0xFF102030u:0u,(x,y)=>false)));
-        Check(CursorArt.Load(Save("size.cur",centre),CursorRole.Pan).Hotspot==new Point(5,6),"pan: a centred hotspot is re-derived from the art");
+        var panCentre=CursorArt.AutoHotspot(Image(32,32,BlockAt),CursorRole.Pan);
+        Check(CursorArt.Load(Save("size.cur",centre),CursorRole.Pan).Hotspot==panCentre,"pan: centre the art on the beam");
         Check(CursorArt.Load(Save("size.cur",centre),CursorRole.Pointer).Hotspot==new Point(16,16),"pointer keeps the built-in hotspot");
         var corner=Icon(2,new Entry(32,32,6,7,Dib(32,32,32,(x,y)=>BlockAt(x,y)?0xFF102030u:0u,(x,y)=>false)));
-        Check(CursorArt.Load(Save("corner.cur",corner),CursorRole.Pan).Hotspot==new Point(6,7),"pan: a corner hotspot is honoured");
+        Check(CursorArt.Load(Save("corner.cur",corner),CursorRole.Pan).Hotspot==panCentre,"pan: a Windows cursor and the same manually imported file use the artwork centre");
 
         var arrowPng=Save("arrow.png",Png(Image(32,32,ArrowAt)));
         Check(CursorArt.Load(arrowPng,CursorRole.Pointer).Hotspot==new Point(4,3),"PNG pointer hotspot is the upper-left tip");
         Check(CursorArt.Load(Save("hand.png",Png(Image(32,32,HandAt))),CursorRole.Link).Hotspot==new Point(13,2),"PNG link hotspot is the middle of the fingertip");
-        Check(CursorArt.Load(Save("block.png",Png(Image(32,32,BlockAt))),CursorRole.Pan).Hotspot==new Point(5,6),"PNG pan hotspot is the corner of the art");
+        Check(CursorArt.Load(Save("block.png",Png(Image(32,32,BlockAt))),CursorRole.Pan).Hotspot==panCentre,"PNG pan hotspot is the centre of the art");
         Check(CursorArt.AutoHotspot(Image(20,20,(x,y)=>y>=4&&(x>=2&&x<4||x>=10&&x<16)),CursorRole.Link)==new Point(13,4),"link hotspot picks the widest topmost run");
         var misnamed=Save("really-a-png.cur",Png(Image(32,32,ArrowAt)));
         Check(CursorArt.Load(misnamed,CursorRole.Pointer).Bitmap.PixelWidth==32,"content, not the extension, decides the format");
@@ -256,20 +304,24 @@ static class CursorTests {
     static void Composition(){
         var arrow=new CursorImage{Bitmap=Image(32,32,ArrowAt),Hotspot=new Point(4,3)};
         var out100=CursorArt.Compose(arrow,CursorRole.Pointer,100);var p=Pixels(out100);var box=Box(p,64,128);
-        Check(out100.PixelWidth==64&&out100.PixelHeight==64&&Near(p,64,0,0,1)&&box.X==0&&box.Y==0&&box.Height>=56&&box.Height<=61,"compose pointer: tip at (0,0), height "+box.Height);
+        Check(out100.PixelWidth==64&&out100.PixelHeight==64&&Near(p,64,0,0,1)&&box.X==0&&box.Y==0&&box.Height==Box(Pixels(arrow.Bitmap),32,128).Height,"compose pointer keeps the original height "+box.Height);
         var half=Box(Pixels(CursorArt.Compose(arrow,CursorRole.Pointer,50)),64,128);
-        Check(half.X==0&&half.Y==0&&Math.Abs(half.Height-box.Height/2.0)<=2,"compose pointer at 50 percent: height "+half.Height);
+        Check(half.X<=1&&half.Y<=1&&Math.Abs(half.Height-box.Height/2.0)<=2,"compose pointer at 50 percent: height "+half.Height);
         var hand=new CursorImage{Bitmap=Image(32,32,HandAt),Hotspot=new Point(13,2)};
         var composed=CursorArt.Compose(hand,CursorRole.Link,100);p=Pixels(composed);box=Box(p,64,128);
         Point spot=CursorArt.AutoHotspot(composed,CursorRole.Link);
-        Check(Near(p,64,16,0,1)&&spot.Y==0&&Math.Abs(spot.X-16)<=1&&box.Height>=41&&box.Height<=45&&box.X<=2,"compose link: fingertip "+spot+", height "+box.Height);
+        Check(Near(p,64,16,0,1)&&spot.Y==0&&Math.Abs(spot.X-16)<=1&&box.Height==Box(Pixels(hand.Bitmap),32,128).Height,"compose link keeps the original height "+box.Height+" and fingertip "+spot);
         // a fingertip far to the right: the art shrinks until the part left of it fits in 16 pixels
         var lefty=new CursorImage{Bitmap=Image(40,20,(x,y)=>(x>=30&&x<34)||y>=8&&x<34),Hotspot=new Point(32,0)};
         p=Pixels(CursorArt.Compose(lefty,CursorRole.Link,100));box=Box(p,64,128);
         Check(box.X<=1&&box.Y==0&&box.X+box.Width<=19&&Near(p,64,16,0,1)&&CursorArt.ClippedFraction(lefty,CursorRole.Link)==0,"compose link keeps at most 16 px left of the hotspot: "+box.Width+"x"+box.Height);
-        var pan=new CursorImage{Bitmap=Image(32,32,BlockAt),Hotspot=new Point(5,6)};
+        var pan=new CursorImage{Bitmap=Image(32,32,BlockAt)};
+        pan.Hotspot=CursorArt.AutoHotspot(pan.Bitmap,CursorRole.Pan);
         box=Box(Pixels(CursorArt.Compose(pan,CursorRole.Pan,100)),64,128);
-        Check(box.X==0&&box.Y==0&&Math.Abs(box.Height-34)<=1&&Math.Abs(box.Width-43)<=1,"compose pan: block from the corner, "+box.Width+"x"+box.Height);
+        Check(Math.Abs(box.X+box.Width/2.0-20)<=1&&Math.Abs(box.Y+box.Height/2.0-20)<=1&&box.Height==Box(Pixels(pan.Bitmap),32,128).Height,
+            "compose pan keeps the art at its original size and in the middle of the beam sprite");
+        Check(CursorArt.UpgradePanHotspot(pan.Bitmap,new Point(5,6))==pan.Hotspot&&CursorArt.UpgradePanHotspot(pan.Bitmap,new Point(6,7))==new Point(6,7),
+            "legacy automatic pan hotspots are centred and manually chosen points survive");
         var wide=new CursorImage{Bitmap=Image(200,40,(x,y)=>x<200&&y<40),Hotspot=new Point(0,0)};
         p=Pixels(CursorArt.Compose(wide,CursorRole.Pointer,100));box=Box(p,64,128);
         Check(box.X==0&&box.Y==0&&box.Width>=63&&box.Height>=12&&box.Height<=14,"compose limits a wide image to the canvas: "+box.Width+"x"+box.Height);
@@ -283,7 +335,7 @@ static class CursorTests {
         box=Box(Pixels(CursorArt.Compose(inside,CursorRole.Pointer,100)),64,128);
         Check(box.X==0&&box.Y==0&&box.Width<64,"art left of and above the hotspot is cut by the canvas");
         Check(CursorArt.ClippedFraction(arrow,CursorRole.Pointer)==0&&CursorArt.ClippedFraction(pan,CursorRole.Pan)==0,"no clipping with a corner hotspot");
-        Check(Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Pointer)-0.75)<1e-9&&Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Pan)-0.75)<1e-9,"centred hotspot clips 75 percent for pointer and pan");
+        Check(Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Pointer)-0.75)<1e-9&&CursorArt.ClippedFraction(inside,CursorRole.Pan)==0,"pan keeps the art on both sides of its centre");
         Check(Math.Abs(CursorArt.ClippedFraction(inside,CursorRole.Link)-0.5)<1e-9,"link only loses what is above the hotspot (50 percent)");
         {var small=Image(60,60,(x,y)=>x>=10&&x<50&&y>=10&&y<50);
          Check(CursorArt.ClippedFraction(new CursorImage{Bitmap=small,Hotspot=new Point(12,12)},CursorRole.Pointer)>0,"a click point a few pixels inside a small cursor stays where it was set");
@@ -297,7 +349,7 @@ static class CursorTests {
         Reject(()=>CursorArt.Compose(new CursorImage{Bitmap=inside.Bitmap,Hotspot=new Point(31,31)},CursorRole.Pointer,100),"reject a click point that would leave an invisible cursor");
         {var square=Image(60,60,(x,y)=>x>=10&&x<50&&y>=10&&y<50);var shallow=new CursorImage{Bitmap=square,Hotspot=new Point(12,12)};
          Check(Near(Pixels(CursorArt.Compose(shallow,CursorRole.Pointer,50)),64,0,0,1),"the size never moves the click point");}
-        Reject(()=>CursorArt.Compose(arrow,CursorRole.Pointer,30),"reject compose size outside 50..100");
+        Reject(()=>CursorArt.Compose(arrow,CursorRole.Pointer,5),"reject compose size outside 10..100");
         Reject(()=>CursorArt.Compose(new CursorImage{Bitmap=arrow.Bitmap,Hotspot=new Point(99,0)},CursorRole.Pointer,100),"reject a hotspot outside the image");
     }
 
@@ -353,7 +405,8 @@ static class CursorTests {
             var cursor=CursorArt.Load(file.Value,file.Key);
             var composed=CursorArt.Compose(cursor,file.Key,100);var p=Pixels(composed);var box=Box(p,64,128);
             double clipped=CursorArt.ClippedFraction(cursor,file.Key);
-            bool clickOk=file.Key==CursorRole.Pan?box.X<=2&&box.Y<=2:Near(p,64,(int)CursorArt.GameHotspot(file.Key).X,0,3);
+            bool clickOk=file.Key==CursorRole.Pan?Math.Abs(box.X+box.Width/2.0-20)<=2&&Math.Abs(box.Y+box.Height/2.0-20)<=2:
+                Near(p,64,(int)CursorArt.GameHotspot(file.Key).X,0,3);
             Check(clickOk&&clipped<0.12&&new FileInfo(file.Value).Length==length&&File.GetLastWriteTimeUtc(file.Value)==stamp,
                 file.Key+" "+Path.GetFileName(file.Value)+": "+cursor.Bitmap.PixelWidth+"px, hotspot "+cursor.Hotspot+", composed "+box.Width+"x"+box.Height+", clipped "+clipped.ToString("0.000"));
         }
@@ -376,7 +429,7 @@ static class CursorTests {
         temp=Path.Combine(root,"build","cursor-test-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
         try{
-            Contract();Stock();Dds(root);Files();Composition();BadInput();Windows();
+            CursorRegression();Contract();Stock();Dds(root);Files();Composition();BadInput();Windows();
             Console.WriteLine("Cursor tests passed: "+checks+" checks");return 0;
         }catch(Exception e){Console.WriteLine("FAIL "+e);return 1;}
         finally{Directory.Delete(temp,true);}

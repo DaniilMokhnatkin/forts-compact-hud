@@ -13,10 +13,15 @@ namespace FortsSetup {
     public sealed class CursorSetInfo { public string Id; public string Title; public bool Tintable; public string DefaultColor; }
 
     // Stock cursor artwork (vectors), import of user cursors and composition of the game's 64x64 textures.
-    // The game fixes the click point inside each texture (GameHotspot), so every picture is composed around it.
+    // The artwork anchors follow the game's cursor offsets and the beam sprite's sampled area.
     // Rendering uses WPF visuals: call from an STA thread. Returned bitmaps are frozen, straight-alpha BGRA32.
     public static class CursorArt {
         public const int TextureSize=64;
+        // The beam's mouse_pan sprite samples the top-left 0.625 × 0.625 of the texture.
+        const int PanSpriteSize=40;
+        public static Point ArtworkAnchor(CursorRole role){
+            return role==CursorRole.Pan?new Point(PanSpriteSize/2,PanSpriteSize/2):GameHotspot(role);
+        }
         public static readonly CursorRole[] Roles={CursorRole.Pointer,CursorRole.Link,CursorRole.Pan};
         public static string FileName(CursorRole r){return r==CursorRole.Link?"mouse_link.dds":r==CursorRole.Pan?"mouse_pan.dds":"mouse_normal.dds";}
         public static Point GameHotspot(CursorRole r){return r==CursorRole.Link?new Point(16,0):new Point(0,0);}
@@ -220,9 +225,9 @@ namespace FortsSetup {
                 if(role==CursorRole.Link){
                     k=Math.Min(k,(GameHotspot(role).X-edge)/(shape.FingerX-box.Left));
                     offset=new Vector(-k*shape.FingerX,edge-k*box.Top);
-                }else offset=new Vector(edge-k*box.Left,edge-k*box.Top);
+                }else offset=new Vector(-k*(box.Left+box.Width/2),-k*(box.Top+box.Height/2));
             }
-            Point hot=GameHotspot(role);
+            Point hot=ArtworkAnchor(role);
             var matrix=new Matrix(k*scale*preview,0,0,k*scale*preview,preview*(hot.X+scale*offset.X),preview*(hot.Y+scale*offset.Y));
             Func<string,Geometry> place=data=>{var g=Geometry.Parse(data).Clone();g.Transform=new MatrixTransform(matrix);return g;};
             details=shape.Details==null?null:place(shape.Details);
@@ -318,10 +323,12 @@ namespace FortsSetup {
 
         static BitmapSource RenderPixel(CursorRole role,Color color,double scale,int size){
             string[] grid=role==CursorRole.Link?PixelHand:role==CursorRole.Pan?PixelPan:PixelArrow;
-            double preview=size/(double)TextureSize;Point hot=GameHotspot(role);
-            double lead=role==CursorRole.Link?15:0;
-            Func<int,double> ex=c=>Math.Round(preview*(hot.X+scale*(c*3-lead)));
-            Func<int,double> ey=r=>Math.Round(preview*(hot.Y+scale*r*3));
+            double preview=size/(double)TextureSize;Point hot=ArtworkAnchor(role);
+            double block=role==CursorRole.Pan?2.5:3;
+            double lead=role==CursorRole.Pan?grid[0].Length*block/2:role==CursorRole.Link?15:0;
+            double top=role==CursorRole.Pan?grid.Length*block/2:0;
+            Func<int,double> ex=c=>Math.Round(preview*(hot.X+scale*(c*block-lead)));
+            Func<int,double> ey=r=>Math.Round(preview*(hot.Y+scale*(r*block-top)));
             bool light=IsLight(color);
             Brush outline=Solid(Rgb(light?"000000":"FFFFFF")),fill=Solid(color),shade=Solid(light?Mix(color,Rgb("000000"),0.2):Mix(color,Rgb("FFFFFF"),0.22));
             Func<int,int,char> at=(c,r)=>r>=0&&r<grid.Length&&c>=0&&c<grid[r].Length?grid[r][c]:'.';
@@ -347,25 +354,40 @@ namespace FortsSetup {
             if(String.IsNullOrEmpty(path)||!File.Exists(path))throw new IOException("Файл курсора не найден.");
             byte[] data=ReadLimited(path);
             try {
-                BitmapSource bitmap;Point? builtIn=null;
-                if(IsPng(data,0,data.Length))bitmap=DecodePng(data,0,data.Length);
+                BitmapSource bitmap;Point? builtIn=null;bool png=false,dds=false;
+                if(IsPng(data,0,data.Length)){bitmap=DecodePng(data,0,data.Length);png=true;}
+                else if(data.Length>=4&&Tag(data,0)=="DDS "){
+                    try{bitmap=FromDds(data);}
+                    catch(ArgumentException e){throw new IOException(e.Message,e);}
+                    dds=true;
+                }
                 else if(IsIcon(data,0,data.Length))bitmap=DecodeIcon(data,0,data.Length,out builtIn);
                 else if(data.Length>=12&&Tag(data,0)=="RIFF"&&Tag(data,8)=="ACON"){
                     int start,length;FirstFrame(data,out start,out length);
                     if(IsIcon(data,start,length))bitmap=DecodeIcon(data,start,length,out builtIn);
                     else if(IsPng(data,start,length))bitmap=DecodePng(data,start,length);
                     else throw new IOException("Этот анимированный курсор не поддерживается.");
-                }else throw new IOException("Поддерживаются только PNG, ICO, CUR и ANI.");
+                }else throw new IOException("Поддерживаются только PNG, DDS, ICO, CUR и ANI.");
                 int width,height;byte[] pixels=Straight(bitmap,out width,out height);
                 if(OpaqueBox(pixels,width,height,1).IsEmpty)throw new IOException("Изображение курсора полностью прозрачное.");
-                var result=new CursorImage{Bitmap=bitmap,Hotspot=builtIn??AutoHotspot(bitmap,role)};
-                // A move/pan cursor such as Windows SizeAll clicks at its centre, which the game cannot show:
-                // the art left of and above the pan hotspot would be cut off.
-                if(role==CursorRole.Pan&&builtIn.HasValue&&ClippedFraction(result,role)>0.2)result.Hotspot=AutoHotspot(bitmap,role);
-                return result;
+                Point hotspot=role==CursorRole.Pan?AutoHotspot(bitmap,role):builtIn??AutoHotspot(bitmap,role);
+                // A PNG matching the game's layout and a native-sized DDS can be installed on their existing canvas.
+                if(width==TextureSize&&height==TextureSize&&(dds||png&&MatchesGameLayout(pixels,role,hotspot)))
+                    hotspot=ArtworkAnchor(role);
+                return new CursorImage{Bitmap=bitmap,Hotspot=hotspot};
             }
             catch(IOException){throw;}
             catch(Exception e){throw new IOException("Не удалось прочитать курсор: файл повреждён.",e);}
+        }
+
+        static bool MatchesGameLayout(byte[] pixels,CursorRole role,Point hotspot){
+            Point anchor=ArtworkAnchor(role);
+            if(role==CursorRole.Pan){
+                var art=OpaqueBox(pixels,TextureSize,TextureSize,Threshold(pixels));
+                return art.X+art.Width<=PanSpriteSize&&art.Y+art.Height<=PanSpriteSize&&
+                    Math.Abs(hotspot.X-anchor.X)<=4&&Math.Abs(hotspot.Y-anchor.Y)<=4;
+            }
+            return Math.Abs(hotspot.X-anchor.X)<=(role==CursorRole.Link?6:2)&&Math.Abs(hotspot.Y-anchor.Y)<=2;
         }
 
         static byte[] ReadLimited(string path){
@@ -546,7 +568,13 @@ namespace FortsSetup {
                 return new Point(0,0);
             }
             Int32Rect box=OpaqueBox(px,width,height,threshold);
-            return box.IsEmpty?new Point(0,0):new Point(box.X,box.Y);
+            return box.IsEmpty?new Point(0,0):new Point(box.X+box.Width/2,box.Y+box.Height/2);
+        }
+
+        internal static Point UpgradePanHotspot(BitmapSource bitmap,Point old){
+            int width,height;byte[] px=Straight(bitmap,out width,out height);
+            Int32Rect box=OpaqueBox(px,width,height,Threshold(px));
+            return !box.IsEmpty&&old==new Point(box.X,box.Y)?AutoHotspot(bitmap,CursorRole.Pan):old;
         }
 
         public static BitmapSource Compose(CursorImage source,CursorRole role,int sizePercent){
@@ -554,24 +582,38 @@ namespace FortsSetup {
             int width,height;byte[] px=Straight(source.Bitmap,out width,out height);
             Int32Rect box=OpaqueBox(px,width,height,Math.Min(32,Threshold(px)));
             if(box.IsEmpty)throw new ArgumentException("Изображение курсора полностью прозрачное.");
-            // The click point is chosen at full size, so changing the size never moves it.
-            Point aim=Snap(box,source.Hotspot,role,100);
-            double scale=FitScale(box,aim,role)*sizePercent/100.0;
-            var texture=Resample(px,width,height,scale,aim,GameHotspot(role));
-            // Everything left of or above the click point is cut: never hand the game an invisible cursor.
+            Point anchor=ArtworkAnchor(role);
+            bool native=width==TextureSize&&height==TextureSize&&source.Hotspot==anchor;
+            // Ready textures keep their canvas. Other pictures only shrink when they need to fit.
+            if(native&&sizePercent==100)return Bgra(px,width,height);
+            Point aim=native?anchor:Snap(box,source.Hotspot,role);
+            double maximum=native?1:FitScale(box,aim,role);
+            double scale=maximum*sizePercent/100.0;
+            if(sizePercent<50)scale=Math.Min(maximum,Math.Max(scale,1.0/Math.Max(box.Width,box.Height)));
+            var texture=Resample(px,width,height,scale,aim,anchor);
             var drawn=new byte[TextureSize*TextureSize*4];texture.CopyPixels(drawn,TextureSize*4,0);
-            for(int i=3;i<drawn.Length;i+=4)if(drawn[i]>=64)return texture;
+            int peak=3;
+            for(int i=3;i<drawn.Length;i+=4){
+                if(drawn[i]>=64)return texture;
+                if(drawn[i]>drawn[peak])peak=i;
+            }
+            // A thin cursor can cover too little of each texel at the smallest sizes. Keep one visible texel.
+            if(sizePercent<50&&drawn[peak]>0&&ClippedFraction(source,role)<1){
+                drawn[peak]=64;
+                return Bgra(drawn,TextureSize,TextureSize);
+            }
             throw new ArgumentException("Курсор получился бы невидимым: выбери другую точку клика.");
         }
 
         // A click point a hair inside the outline (macOS arrows have one) would shave the tip off, because the
         // game draws nothing left of or above it. Aim from the edge of the art instead when that moves the click
         // by no more than a few texture pixels (about two game units).
-        static Point Snap(Int32Rect box,Point hot,CursorRole role,int sizePercent){
+        static Point Snap(Int32Rect box,Point hot,CursorRole role){
+            if(role==CursorRole.Pan)return hot;
             // At most one texture pixel (half a game unit): enough to keep a hairline outline above the tip,
             // too little to move the click point noticeably. Larger snaps made small cursors click off target.
             const double Slack=1;
-            double scale=FitScale(box,hot,role)*sizePercent/100.0;
+            double scale=FitScale(box,hot,role);
             var aim=hot;
             if(role!=CursorRole.Link&&hot.X>box.X&&(hot.X-box.X)*scale<=Slack)aim.X=box.X;
             if(hot.Y>box.Y&&(hot.Y-box.Y)*scale<=Slack)aim.Y=box.Y;
@@ -580,12 +622,14 @@ namespace FortsSetup {
 
         public static double ClippedFraction(CursorImage source,CursorRole role){
             CheckSource(source);
+            // Both sides of the beam hand's anchor have room, so FitScale fits the entire picture.
+            if(role==CursorRole.Pan)return 0;
             int width,height;byte[] px=Straight(source.Bitmap,out width,out height);
             int threshold=Threshold(px),total=0,lost=0;
             Int32Rect box=OpaqueBox(px,width,height,Math.Min(32,threshold));
-            Point aim=box.IsEmpty?source.Hotspot:Snap(box,source.Hotspot,role,100);
+            Point aim=box.IsEmpty?source.Hotspot:Snap(box,source.Hotspot,role);
             // Left of a link hotspot there are 16 texture pixels, and Compose shrinks the art to fit them,
-            // so only what is above the fingertip is lost. Pointer and pan lose both sides.
+            // so only what is above the fingertip is lost. The pointer can lose both sides.
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 if(px[(y*width+x)*4+3]<threshold)continue;
                 total++;
@@ -594,7 +638,7 @@ namespace FortsSetup {
             return total==0?0:lost/(double)total;
         }
 
-        static void CheckPercent(int percent){if(percent<50||percent>100)throw new ArgumentException("Размер курсора: от 50 до 100%.");}
+        static void CheckPercent(int percent){if(percent<10||percent>100)throw new ArgumentException("Размер курсора: от 10 до 100%.");}
         static void CheckSource(CursorImage source){
             if(source==null||source.Bitmap==null)throw new ArgumentNullException("source");
             if(source.Bitmap.PixelWidth>MaxDimension||source.Bitmap.PixelHeight>MaxDimension)throw new ArgumentException("Изображение курсора слишком большое: максимум 1024×1024.");
@@ -612,19 +656,30 @@ namespace FortsSetup {
             }
             return right<0?Int32Rect.Empty:new Int32Rect(left,top,right-left+1,bottom-top+1);
         }
-        // Stock-like height, reduced until everything right of and below the hotspot fits the texture.
+        // Keep native resolution when the visible art fits. For the beam hand, fit the shared sprite region.
         static double FitScale(Int32Rect box,Point hot,CursorRole role){
-            Point game=GameHotspot(role);
-            double scale=(role==CursorRole.Pointer?59.0:role==CursorRole.Link?43.0:34.0)/box.Height;
-            double right=box.X+box.Width-hot.X,below=box.Y+box.Height-hot.Y,left=hot.X-box.X;
-            if(right>0)scale=Math.Min(scale,(TextureSize-game.X)/right);
-            if(below>0)scale=Math.Min(scale,(TextureSize-game.Y)/below);
-            if(role==CursorRole.Link&&left>0)scale=Math.Min(scale,game.X/left);
+            Point anchor=ArtworkAnchor(role);
+            int limit=role==CursorRole.Pan?PanSpriteSize:TextureSize;
+            double scale=Math.Min(1,(role==CursorRole.Pointer?59.0:role==CursorRole.Link?43.0:34.0)/box.Height);
+            double right=box.X+box.Width-hot.X,below=box.Y+box.Height-hot.Y,left=hot.X-box.X,above=hot.Y-box.Y;
+            if(right>0)scale=Math.Min(scale,(limit-anchor.X)/right);
+            if(below>0)scale=Math.Min(scale,(limit-anchor.Y)/below);
+            if(anchor.X>0&&left>0)scale=Math.Min(scale,anchor.X/left);
+            if(anchor.Y>0&&above>0)scale=Math.Min(scale,anchor.Y/above);
             return scale;
         }
         // Catmull-Rom in premultiplied space (widened when shrinking), mapping source hotspot to game hotspot.
         static BitmapSource Resample(byte[] px,int width,int height,double scale,Point from,Point to){
             const int n=TextureSize;
+            double dx=to.X-from.X,dy=to.Y-from.Y;
+            if(scale==1&&dx==Math.Truncate(dx)&&dy==Math.Truncate(dy)){
+                var placed=new byte[n*n*4];
+                int sx=Math.Max(0,-(int)dx),tx=Math.Max(0,(int)dx);
+                int rowWidth=Math.Min(width-sx,n-tx);
+                if(rowWidth>0)for(int y=Math.Max(0,-(int)dy);y<height&&y+dy<n;y++)
+                    Buffer.BlockCopy(px,(y*width+sx)*4,placed,((y+(int)dy)*n+tx)*4,rowWidth*4);
+                return Bgra(placed,n,n);
+            }
             var rows=new float[height*n*4];
             double spread=Math.Max(1,1/scale);
             for(int x=0;x<n;x++){
@@ -681,12 +736,8 @@ namespace FortsSetup {
             return data;
         }
         public static BitmapSource FromDds(byte[] dds){
-            if(dds==null||dds.Length<128||I32(dds,0)!=0x20534444||I32(dds,4)!=124||(I32(dds,80)&0x40)==0||I32(dds,84)!=0||I32(dds,88)!=32||
-                I32(dds,92)!=0x00FF0000||I32(dds,96)!=0x0000FF00||I32(dds,100)!=0x000000FF)throw new ArgumentException("Нужна несжатая 32-битная BGRA-текстура DDS.");
-            int height=I32(dds,12),width=I32(dds,16);
-            if(width<1||height<1||width>4096||height>4096||(long)width*height*4>dds.Length-128)throw new ArgumentException("Повреждена текстура DDS.");
-            var px=new byte[width*height*4];Buffer.BlockCopy(dds,128,px,0,px.Length);
-            if((I32(dds,80)&1)==0||I32(dds,104)==0)for(int i=3;i<px.Length;i+=4)px[i]=255;
+            int width,height;
+            byte[] px=CursorDds.Decode(dds,out width,out height);
             return Bgra(px,width,height);
         }
 

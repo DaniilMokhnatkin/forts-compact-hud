@@ -65,15 +65,16 @@ static class EngineTests {
             invalid(o=>o.CursorTextures[@"..\mouse_normal.dds"]=CursorDds(1),"reject unknown cursor file names");
             invalid(o=>o.CursorTextures["mouse_pan.dds"]=new byte[16512],"reject a broken texture inside a set");
             invalid(o=>o.CursorColor="mauve","reject unknown cursor colours");
-            foreach(int size in new[]{45,72,105}){int value=size;invalid(o=>o.CursorSize=value,"reject cursor size "+value);}
+            foreach(int size in new[]{5,9,72,105}){int value=size;invalid(o=>o.CursorSize=value,"reject cursor size "+value);}
             Reject(()=>engine.Install(game,new Options(),null),"an empty selection is still rejected");
             Check(Same(initial,Snapshot(game))&&!Directory.Exists(backup),"invalid cursor choices write nothing");
             Check(engine.Status(game).Cursor==null&&!engine.Status(game).CursorInstalled&&engine.Status(game).CursorColor=="black"&&engine.Status(game).CursorSize==100,"a clean game reports no custom cursor");
 
             var neon=CursorSet("neon","nlp",10);
+            neon.CursorSize=10;
             engine.Install(game,neon,null);
             var status=engine.Status(game);
-            Check(whole(neon)&&status.Cursor=="neon"&&status.CursorColor=="pink"&&status.CursorSize==70&&status.CursorInstalled&&status.HasBackup&&File.Exists(record),"a cursor-only operation installs the set and records it");
+            Check(whole(neon)&&status.Cursor=="neon"&&status.CursorColor=="pink"&&status.CursorSize==10&&status.CursorInstalled&&status.HasBackup&&File.Exists(record),"a cursor-only operation installs the set and records its 10 percent size");
             Check(Enumerable.Range(0,3).All(i=>Engine.Hash(Path.Combine(backup,Engine.CursorFiles[i]))==vanilla[i]),"original cursors are backed up before writing");
             engine.Install(game,neon,null);
             Check(whole(neon)&&Enumerable.Range(0,3).All(i=>Engine.Hash(Path.Combine(backup,Engine.CursorFiles[i]))==vanilla[i]),"reinstalling a set keeps the original backup");

@@ -30,7 +30,7 @@ namespace FortsSetup {
         BitmapSource cursorShown;
         Point cursorShownSpot;
         static readonly string[] RoleTitles={"Указатель","Ссылка","Камера"};
-        static readonly string[] RoleNotes={"Меню, стройка, ремонт и перезарядка","Рука на ссылках в меню","Рука, когда двигаешь камеру"};
+        static readonly string[] RoleNotes={"Меню, стройка, ремонт и перезарядка","Рука на ссылках в меню","Рука при перемещении камеры и на балках"};
         static readonly Dictionary<string,string> cursorColorNames=new Dictionary<string,string>{{"black","Чёрный"},{"white","Белый"},{"blue","Синий"},{"purple","Фиолетовый"},{"pink","Розовый"},{"red","Красный"},{"orange","Оранжевый"},{"yellow","Жёлтый"},{"green","Зелёный"},{"cyan","Бирюзовый"}};
 
         static string FileOf(CursorRole role){return CursorArt.FileName(role);}
@@ -142,7 +142,12 @@ namespace FortsSetup {
             }
             CursorSource source;
             if(!cursorSources.TryGetValue(FileOf(role),out source))return null;
-            if(!cursorImages.TryGetValue(source,out image))cursorImages[source]=image=new CursorImage{Bitmap=Decode(source.Png),Hotspot=new Point(source.HotX,source.HotY)};
+            if(!cursorImages.TryGetValue(source,out image)){
+                var bitmap=Decode(source.Png);
+                var hotspot=new Point(source.HotX,source.HotY);
+                if(role==CursorRole.Pan&&!source.CenteredPan)hotspot=CursorArt.UpgradePanHotspot(bitmap,hotspot);
+                cursorImages[source]=image=new CursorImage{Bitmap=bitmap,Hotspot=hotspot};
+            }
             return image;
         }
         // Some HUDs come with cursors of their own, for some or all of the roles.
@@ -178,7 +183,7 @@ namespace FortsSetup {
 
         Dictionary<string,byte[]> CursorTextures() {
             if(cursorChoice==KeepCursor)return null;
-            string key=cursorChoice+"|"+cursorColor+"|"+CursorPercent+"|"+(cursorChoice=="windows"?String.Join(";",windowsCursors.Values):"")+"|"+String.Join(";",cursorSources.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value.Png.Length+":"+p.Value.Png.GetHashCode()+":"+p.Value.HotX+","+p.Value.HotY));
+            string key=cursorChoice+"|"+cursorColor+"|"+CursorPercent+"|"+(cursorChoice=="windows"?String.Join(";",windowsCursors.Values):"")+"|"+String.Join(";",cursorSources.OrderBy(p=>p.Key).Select(p=>p.Key+":"+p.Value.Png.Length+":"+p.Value.Png.GetHashCode()+":"+p.Value.HotX+","+p.Value.HotY+","+p.Value.CenteredPan));
             if(key==cursorCacheKey)return cursorCache;
             var result=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
             foreach(var role in CursorArt.Roles){
@@ -249,7 +254,7 @@ namespace FortsSetup {
             bool windows=cursorChoice=="windows";
             Text("CursorFilesTitle",L(windows?"Из схемы Windows":"Свои файлы"));
             Text("CursorFilesNote",windows?L("Берётся то, что выбрано в Windows сейчас. Анимированные курсоры попадут в игру первым кадром."):
-                L("PNG с прозрачностью, CUR, ANI или ICO. Точка клика — то место картинки, которым ты целишься."));
+                L("PNG с прозрачностью, DDS, CUR, ANI или ICO. Точка клика — то место картинки, которым ты целишься."));
             for(int i=0;i<CursorArt.Roles.Length;i++){
                 var role=CursorArt.Roles[i];string file=FileOf(role);
                 if(i>0)rows.Children.Add(new Border{Style=(Style)Window.FindResource("RowLine")});
@@ -287,48 +292,45 @@ namespace FortsSetup {
             AutomationProperties.SetAutomationId(button,id);button.Click+=(s,e)=>action();return button;
         }
         void ChooseCursorFile(CursorRole role) {
-            var dialog=new OpenFileDialog{Title=L(RoleTitles[Array.IndexOf(CursorArt.Roles,role)]),Filter="PNG, CUR, ANI, ICO|*.png;*.cur;*.ani;*.ico",CheckFileExists=true};
+            var dialog=new OpenFileDialog{Title=L(RoleTitles[Array.IndexOf(CursorArt.Roles,role)]),Filter="PNG, DDS, CUR, ANI, ICO|*.png;*.dds;*.cur;*.ani;*.ico",CheckFileExists=true};
             if(dialog.ShowDialog(Window)!=true)return;
             if(!SetCursorFile(role,dialog.FileName))return;
             // A cursor file carries its own click point; a picture needs it confirmed.
             string ext=Path.GetExtension(dialog.FileName).ToLowerInvariant();
-            if((ext!=".cur"&&ext!=".ani")||CursorArt.ClippedFraction(CursorFor(role),role)>0.02)EditHotspot(role);
+            if((ext!=".cur"&&ext!=".ani"&&ext!=".dds")||CursorArt.ClippedFraction(CursorFor(role),role)>0.02)EditHotspot(role);
         }
         public bool SetCursorFile(CursorRole role,string path) {
             try{
-                var image=Reduced(CursorArt.Load(path,role),256);
-                // The camera hand is drawn from its corner; a centred "move" click point would cut it apart.
-                if(role==CursorRole.Pan)image.Hotspot=CursorArt.AutoHotspot(image.Bitmap,role);
-                cursorSources[FileOf(role)]=new CursorSource{Png=Encode(image.Bitmap),HotX=image.Hotspot.X,HotY=image.Hotspot.Y};
+                var image=CursorArt.Load(path,role);
+                var source=new CursorSource{Png=Encode(image.Bitmap),HotX=image.Hotspot.X,HotY=image.Hotspot.Y,CenteredPan=role==CursorRole.Pan};
+                SaveCursorSource(role,source);
+                cursorImages[source]=image;
                 cursorFileNames[FileOf(role)]=Path.GetFileName(path);
                 cursorRoles[FileOf(role)].IsChecked=true;
                 SelectCursor("custom");Text("CursorStatus","");return true;
             }catch(Exception e){Text("CursorStatus",L("Не удалось открыть курсор. ")+L(e.Message));return false;}
         }
+        void SaveCursorSource(CursorRole role,CursorSource source) {
+            string key=FileOf(role);
+            CursorSource previous;
+            if(cursorSources.TryGetValue(key,out previous))cursorImages.Remove(previous);
+            if(source==null)cursorSources.Remove(key);
+            else cursorSources[key]=source;
+            cursorCacheKey=null;
+        }
         public void ClearCursorFile(CursorRole role) {
-            cursorSources.Remove(FileOf(role));cursorFileNames.Remove(FileOf(role));BuildCursorFiles();UpdateCursor();
+            SaveCursorSource(role,null);cursorFileNames.Remove(FileOf(role));BuildCursorFiles();UpdateCursor();
         }
         void EditHotspot(CursorRole role) {
             var image=CursorFor(role);if(image==null)return;
             var dialog=new CursorHotspotDialog(Window,image,role,lang=="en",CursorPercent,BattleFrame());
             if(dialog.ShowDialog()!=true)return;
             var source=cursorSources[FileOf(role)];
-            cursorSources[FileOf(role)]=new CursorSource{Png=source.Png,HotX=dialog.Hotspot.X,HotY=dialog.Hotspot.Y};
-            cursorCacheKey=null;BuildCursorFiles();UpdateCursor();
+            SaveCursorSource(role,new CursorSource{Png=source.Png,HotX=dialog.Hotspot.X,HotY=dialog.Hotspot.Y,CenteredPan=role==CursorRole.Pan});
+            BuildCursorFiles();UpdateCursor();
         }
 
         // ---- bitmaps ----
-        static CursorImage Reduced(CursorImage image,int side) {
-            int width=image.Bitmap.PixelWidth,height=image.Bitmap.PixelHeight;
-            if(width<=side&&height<=side)return image;
-            double scale=side/(double)Math.Max(width,height);
-            int w=Math.Max(1,(int)Math.Round(width*scale)),h=Math.Max(1,(int)Math.Round(height*scale));
-            var visual=new DrawingVisual();RenderOptions.SetBitmapScalingMode(visual,BitmapScalingMode.HighQuality);
-            using(var dc=visual.RenderOpen())dc.DrawImage(image.Bitmap,new Rect(0,0,w,h));
-            var small=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);small.Render(visual);
-            var copy=new FormatConvertedBitmap(small,PixelFormats.Bgra32,null,0);copy.Freeze();
-            return new CursorImage{Bitmap=copy,Hotspot=new Point(Math.Min(copy.PixelWidth-1,image.Hotspot.X*scale),Math.Min(copy.PixelHeight-1,image.Hotspot.Y*scale))};
-        }
         static byte[] Encode(BitmapSource bitmap) {
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using(var memory=new MemoryStream()){encoder.Save(memory);return memory.ToArray();}

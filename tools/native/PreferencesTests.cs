@@ -46,7 +46,7 @@ static class PreferencesTests {
   Check(o.Layout=="zors"&&o.Cursor==null&&o.CursorColor=="black"&&o.CursorSize==100&&o.CursorSources==null,"settings written before cursors still load");
   File.WriteAllText(settings,"{\"Schema\":1,\"CursorImages\":{\"mouse_normal.dds\":{\"Image\":\"..\\\\x\"},\"mouse_link.dds\":null},\"Selection\":{\"Cursor\":\"../x\",\"CursorColor\":\"mauve\",\"CursorSize\":37}}");
   o=store.Load().Selection;
-  Check(o.Cursor==null&&o.CursorColor=="black"&&o.CursorSize==50&&o.CursorSources==null,"invalid cursor values and references fall back safely");
+  Check(o.Cursor==null&&o.CursorColor=="black"&&o.CursorSize==35&&o.CursorSources==null,"invalid cursor values and references fall back safely");
  }
  [STAThread] static int Main(string[] args){
   string root=Path.GetFullPath(args[0]),dir=Path.Combine(root,"build","preferences-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
@@ -72,6 +72,25 @@ static class PreferencesTests {
    Check(reopened.Page=="HudPage"&&reopened.Selection().MenuBackground.SequenceEqual(before.MenuBackground),"new window opens on the first section and restores the background");
    Check(reopened.CursorChoice=="classic"&&reopened.Selection().CursorSize==70&&reopened.Selection().CursorTextures["mouse_normal.dds"].SequenceEqual(before.CursorTextures["mouse_normal.dds"]),"new window restores the cursor set and size");
    reopened.CompleteSelfUpdate("fixture.exe",file=>{Check(store.Load().Selection.Size==145,"choices are saved before updater starts");});
+   string importedDds=Path.Combine(root,@"third_party\minimalist\textures\mouse_pan.dds");
+   var original=CursorArt.ToDds(CursorArt.FromDds(File.ReadAllBytes(importedDds)));
+   var importedStore=new Preferences(Path.Combine(dir,"imported-cursor"));
+   var importWindow=new WindowController(pack,game,"en",true,null,importedStore);
+   importWindow.Window.Show();Ready(importWindow);
+   Check(importWindow.SetCursorFile(CursorRole.Pan,importedDds)&&importWindow.Selection().CursorTextures["mouse_pan.dds"].SequenceEqual(original),
+       "importing a native DDS through the controller keeps its pixels");
+   importWindow.UI<Slider>("CursorSizeSlider").Value=10;
+   byte[] tiny=importWindow.Selection().CursorTextures["mouse_pan.dds"];
+   Check(importWindow.Selection().CursorSize==10&&!tiny.SequenceEqual(original),"the cursor slider makes an imported DDS smaller at 10 percent");
+   importWindow.Window.Close();
+   var cursorWindow=new WindowController(pack,game,"en",true,importedStore.Load().Selection,importedStore);
+   cursorWindow.Window.Show();Ready(cursorWindow);
+   var cursor=cursorWindow.Selection();
+   Check(cursor.CursorSize==10&&cursor.CursorSources["mouse_pan.dds"].CenteredPan&&cursor.CursorTextures["mouse_pan.dds"].SequenceEqual(tiny),
+       "the 10 percent size and rendered DDS survive reopening");
+   new Engine(pack).Install(game,new Options{Cursor=cursor.Cursor,CursorSize=cursor.CursorSize,CursorColor=cursor.CursorColor,CursorTextures=cursor.CursorTextures},null);
+   Check(File.ReadAllBytes(Path.Combine(game,Engine.CursorFiles[2])).SequenceEqual(tiny),"the installer writes the 10 percent DDS from the preview to the game's cursor file");
+   cursorWindow.Window.Close();
    saved=store.Load();saved.Language="en";saved.Selection.Skin="dlc2";saved.Selection.Color="cyan";saved.Selection.ColorChoice="cyan";saved.Selection.CrosshairChoice="neo_star";
    saved.Selection.Icons["scrap"]=35;saved.Selection.IconSizes["scrap"]=10;saved.Selection.IconSizes["repair"]=40;
    saved.Selection.Customization=new HudCustomization{Resources="center",Cards=65,Background=50,Hue=45,White=true,Indicators=false};saved.Selection.RestoreBackground=true;

@@ -46,6 +46,7 @@ namespace FortsSetup {
     public sealed class CursorSource {
         public byte[] Png;
         public double HotX, HotY;
+        public bool CenteredPan;
     }
     public sealed class PackStatus {
         public bool HudCompatible=true, HudInstalled, HasBackup, SkipIntro;
@@ -87,7 +88,8 @@ namespace FortsSetup {
         public static readonly string[] CursorFiles=CursorNames.Select(n=>@"data\ui\textures\"+n).ToArray();
         public static readonly string[] CursorColors={"black","white","blue","purple","pink","red","orange","yellow","green","cyan"};
         public static bool IsCursorId(string id){return id!=null&&id!="original"&&Regex.IsMatch(id,@"\A[a-z_]{1,32}\z");}
-        public static bool IsCursorSize(int size){return size>=50&&size<=100&&size%5==0;}
+        public const int MinCursorSize=10;
+        public static bool IsCursorSize(int size){return size>=MinCursorSize&&size<=100&&size%5==0;}
         public static void ValidateCursor(byte[] data) {
             const string error="Некорректная текстура курсора.";
             if(data==null||data.Length!=128+64*64*4||BitConverter.ToInt32(data,12)!=64||BitConverter.ToInt32(data,16)!=64)throw new ArgumentException(error);

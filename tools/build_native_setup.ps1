@@ -25,7 +25,7 @@ if ($Test) {
     if ($LASTEXITCODE -ne 0) { throw 'Motion tests did not compile' }
     & (Join-Path $build 'MotionTests.exe') $root
     if ($LASTEXITCODE -ne 0) { throw 'Motion tests failed' }
-    & $csc /nologo /target:exe "/out:$build\CursorTests.exe" @refs (Join-Path $PSScriptRoot 'native\CursorTests.cs') (Join-Path $native 'CursorArt.cs')
+    & $csc /nologo /target:exe "/out:$build\CursorTests.exe" @refs (Join-Path $PSScriptRoot 'native\CursorTests.cs') (Join-Path $native 'CursorArt.cs') (Join-Path $native 'CursorDds.cs') (Join-Path $native 'CursorBc7.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Cursor tests did not compile' }
     & (Join-Path $build 'CursorTests.exe') $root
     if ($LASTEXITCODE -ne 0) { throw 'Cursor tests failed' }
