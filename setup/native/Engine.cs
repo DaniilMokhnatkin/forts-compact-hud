@@ -52,6 +52,7 @@ namespace FortsSetup {
         public bool HudCompatible=true, HudInstalled, HasBackup, SkipIntro;
         public bool ClickThrough=true;
         public bool MenuBackground, ScreensBackground;
+        internal bool LegacySprites;
         public string Layout, Skin, Crosshair, Color="white";
         public int Size=100;
         public HudCustomization Customization;
@@ -101,10 +102,28 @@ namespace FortsSetup {
         public static bool RequiresDefaultHudSkin(string layout){return layout=="zors"||layout=="grib"||layout=="minimalist"||layout=="tactical";}
         public static readonly Dictionary<string,string> Colors=new Dictionary<string,string>{{"white","FFFFFF"},{"green","5CFF6E"},{"yellow","FFE04A"},{"red","FF5A4E"},{"cyan","46E6FF"}};
         public static readonly string[] CrossFiles={@"data\ui\textures\mouse_target.dds",@"data\ui\textures\mouse_target_painted.dds"};
+        const string SpritesPath=@"data\ui\uisprites.lua";
+        const string LegacySpritesHash="45A88437D1A0FD7F18131BAE62A6BB098EDF639B8B331610A7DC1B1CF6FB4E49";
         static readonly Dictionary<string,string> HudFiles=new Dictionary<string,string>{
             {@"data\ui\screens\hud.lua","1E0004F7EF8BBA8F8C4CA4BD897D32EB229A0CF1F06905A30BABC3359ED9893C"},
-            {@"data\ui\uisprites.lua","45A88437D1A0FD7F18131BAE62A6BB098EDF639B8B331610A7DC1B1CF6FB4E49"},
+            {SpritesPath,"5D9F636D552217C78450AD4324207673D62279DB92335C63604F44CC10716BF3"},
             {@"data\ui\screens\transaction.lua","7D31332AEEE2FB7F0929D3D4E044590013BA8CF0DA28FE225C0FB5B8AC63FBBB"}};
+        // Only accept known Steam replacements at their exact paths. Other
+        // changes to managed files still require an explicit restore.
+        static bool SteamOriginal(string rel,string hash) {
+            if(hash==null)return false;
+            switch(rel) {
+                case SpritesPath: return hash==HudFiles[SpritesPath]||hash==LegacySpritesHash;
+                case @"data\ui\textures\menu_backgrounds\base\FE-MainMenu-BG.dds":
+                    return hash=="D6F8928CCC539C19EF4679CDF7B21E6CE7944D2B978F6C48CEF4E7383836C097";
+                case @"data\ui\textures\menu_backgrounds\base\FE-AllScreens-BG.dds":
+                    return hash=="B200991F580056DE3A57CAE86FB6D7C789F7D297999B49A4D701CA8AAE512863";
+                default: return false;
+            }
+        }
+        string HudSource(string rel,bool legacy) {
+            return Payload(legacy&&rel==SpritesPath ? @"legacy\uisprites.lua" : @"hud\"+rel);
+        }
         static readonly string[] OldHudHashes={"93BD9A12D9EF1D53F454DEF18D3611FB7BA0E9A5E30D9C7E1CCAF733789D743D","08ED3730AB95598A279FB85F594E45C29232704A20B5F8986010260A92B0653E","EC8BF7E1BCB5923343A3C265DB7B0769A297A814472F482E1CD4F281F802105B"};
         const string CursorBlock=@"(?s)\r?\n-- BEGIN FORTS SETUP CURSOR SIZE\r?\n.*?-- END FORTS SETUP CURSOR SIZE\r?\n";
         const string IntroBlock=@"(?s)\r?\n-- BEGIN FORTS SETUP SKIP INTRO\r?\n.*?-- END FORTS SETUP SKIP INTRO\r?\n";
@@ -194,11 +213,16 @@ namespace FortsSetup {
                 string current=Hash(SafePath(game,f.Key)); StateEntry previous; state.TryGetValue(f.Key,out previous);
                 bool known=current!=null&&(current==f.Value||current==Hash(Payload(@"hud\"+f.Key))||(previous!=null&&current==previous.installed));
                 if(f.Key.EndsWith(@"screens\hud.lua")) known|=current!=null&&(OldHudHashes.Contains(current)||s.Layout!=null);
-                if(f.Key==@"data\ui\uisprites.lua") known|=current=="324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4"||current=="91B9452ED98CDE89178020A2968DB719B8005E93F62C8D568A122F063475D96E";
+                if(f.Key==SpritesPath&&current!=null) {
+                    s.LegacySprites=current==LegacySpritesHash||current==Hash(HudSource(SpritesPath,true))
+                        ||current=="324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4"
+                        ||current=="91B9452ED98CDE89178020A2968DB719B8005E93F62C8D568A122F063475D96E";
+                    known|=s.LegacySprites;
+                }
                 if(!known)s.HudCompatible=false;
             }
             s.HudInstalled=s.Layout!=null;
-            if(s.Layout!="minimalist") foreach(string rel in HudFiles.Keys.Skip(1)) if(Hash(SafePath(game,rel))!=Hash(Payload(@"hud\"+rel)))s.HudInstalled=false;
+            if(s.Layout!="minimalist") foreach(string rel in HudFiles.Keys.Skip(1)) if(Hash(SafePath(game,rel))!=Hash(HudSource(rel,s.LegacySprites)))s.HudInstalled=false;
             string pause=Hash(SafePath(game,TextureDir+@"\Pause-A.dds"));
             foreach(string skin in SkinIds)if(pause!=null&&pause==Hash(Path.Combine(SkinDir(skin),"Pause-A.dds")))s.Skin=skin;
             string cross=Hash(SafePath(game,CrossFiles[0]));
@@ -302,7 +326,7 @@ namespace FortsSetup {
             Action<string,string,string> add=(rel,source,owner)=>plan[rel]=new PlannedFile{Rel=rel,Source=source,Owner=owner};
             var status=Status(game);int? cursor=null;
             if(o.Hud){
-                if(!status.HudCompatible)throw new InvalidOperationException("HUD сделан для Forts 1.39.0 r22745, а файлы интерфейса у тебя другие (другая версия игры или чужой мод).");
+                if(!status.HudCompatible)throw new InvalidOperationException("Файлы интерфейса не совпадают с поддерживаемыми версиями Forts 1.39 и 1.40. Проверь файлы игры в Steam и попробуй снова.");
                 string selectedHud=customization==null?LayoutHud(o.Layout):Payload(@"customization\variants\"+o.Layout+"\\"+customization.Key+".lua");
                 if(!o.ClickThrough){string payloadRoot=Payload("mouse-blocking");string baseRoot=Payload("hud");string relative=selectedHud.Substring(Path.GetDirectoryName(baseRoot).Length+1);selectedHud=SafePath(payloadRoot,relative);}
                 if(customization!=null&&o.Layout=="tactical"){
@@ -311,7 +335,7 @@ namespace FortsSetup {
                     foreach(string file in Directory.GetFiles(chrome,"*",SearchOption.AllDirectories))add(@"data\ui\textures\"+file.Substring(chrome.Length+1),file,"hud");
                 }
                 if(o.Layout=="minimalist")add(@"data\ui\screens\hud.lua",selectedHud,"hud");
-                else {foreach(string rel in HudFiles.Keys)add(rel,rel==@"data\ui\screens\hud.lua"?selectedHud:Payload(@"hud\"+rel),"hud");foreach(string tex in Directory.GetFiles(SkinDir(o.Skin)))add(TextureDir+"\\"+Path.GetFileName(tex),tex,"hud");}
+                else {foreach(string rel in HudFiles.Keys)add(rel,rel==@"data\ui\screens\hud.lua"?selectedHud:HudSource(rel,status.LegacySprites),"hud");foreach(string tex in Directory.GetFiles(SkinDir(o.Skin)))add(TextureDir+"\\"+Path.GetFileName(tex),tex,"hud");}
                 foreach(string sub in new[]{"textures","ui"}){
                     string from=Payload(@"layouts\"+o.Layout+"\\"+sub);if(!Directory.Exists(from))continue;
                     foreach(string file in Directory.GetFiles(from,"*",SearchOption.AllDirectories)){
@@ -366,10 +390,12 @@ namespace FortsSetup {
             if(after!=before)plan[configRel]=new PlannedFile{Rel=configRel,Bytes=new UTF8Encoding(false).GetBytes(after),Owner="config"};
             foreach(var p in plan.Values){SafePath(game,p.Rel);if(p.Bytes==null&&!File.Exists(p.Source))throw new FileNotFoundException("Не хватает файла установщика.",p.Source);}
             var state=ReadState(game);
-            // A cursor file that is already back to its original (Steam "verify files") is no longer ours to guard.
-            foreach(var e in state.Values.Where(e=>e.owner=="cursor").ToArray()){
+            // Steam may reset only some files. Drop their stale receipts before
+            // resolving ownership so the next write backs up the new originals.
+            foreach(var e in state.Values.ToArray()){
                 string now=Hash(SafePath(game,e.path));
-                if(e.existed?now==e.original:now==null)state.Remove(e.path);
+                if(now!=e.installed&&(now==(e.existed?e.original:null)||SteamOriginal(e.path,now)))
+                    state.Remove(e.path);
             }
             // A HUD may bundle menu art. Keep explicitly installed player backgrounds.
             foreach(var e in state.Values.Where(e=>e.owner=="background"))plan.Remove(e.path);

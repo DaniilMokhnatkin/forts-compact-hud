@@ -10,10 +10,14 @@ $script:PackRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "strings.ps1")
 $script:BackupName = "Forts-Setup-Backup"
 
-# Forts 1.39.0 r22745: original hashes of the files the HUD replaces.
+# Forts 1.40.0.0 r23208: original hashes of the files the HUD replaces.
+$script:LegacySpritesHash = "45A88437D1A0FD7F18131BAE62A6BB098EDF639B8B331610A7DC1B1CF6FB4E49"
+$script:LegacySprites = @($script:LegacySpritesHash,
+    '324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4',
+    '91B9452ED98CDE89178020A2968DB719B8005E93F62C8D568A122F063475D96E')
 $script:HudFiles = [ordered]@{
     "data\ui\screens\hud.lua"         = "1E0004F7EF8BBA8F8C4CA4BD897D32EB229A0CF1F06905A30BABC3359ED9893C"
-    "data\ui\uisprites.lua"           = "45A88437D1A0FD7F18131BAE62A6BB098EDF639B8B331610A7DC1B1CF6FB4E49"
+    "data\ui\uisprites.lua"           = "5D9F636D552217C78450AD4324207673D62279DB92335C63604F44CC10716BF3"
     "data\ui\screens\transaction.lua" = "7D31332AEEE2FB7F0929D3D4E044590013BA8CF0DA28FE225C0FB5B8AC63FBBB"
 }
 $script:HudTextureDir = "data\ui\textures\HUD\custom"
@@ -239,16 +243,26 @@ function Write-State([string]$Game, [hashtable]$State) {
         ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $path -Encoding UTF8
 }
 
+function Get-HudSource([string]$Game, [string]$Rel) {
+    if ($Rel -eq 'data\ui\uisprites.lua') {
+        $legacy = Join-Path $script:PackRoot 'payload\legacy\uisprites.lua'
+        $hash = Get-Sha (Join-Path $Game $Rel)
+        if ($hash -and ($hash -in $script:LegacySprites -or $hash -eq (Get-Sha $legacy))) { return $legacy }
+    }
+    return Join-Path $script:PackRoot "payload\hud\$Rel"
+}
+
 function Get-PackStatus([string]$Game) {
     <# What is installed now and whether the HUD fits this game version. #>
     $state = Read-State $Game
     $hudOk = $true
     foreach ($rel in $script:HudFiles.Keys) {
         $current = Get-Sha (Join-Path $Game $rel)
-        $ours = Get-Sha (Join-Path $script:PackRoot "payload\hud\$rel")
+        $ours = Get-Sha (Get-HudSource $Game $rel)
         $previousHud = $rel -eq 'data\ui\screens\hud.lua' -and
             $current -in @('93BD9A12D9EF1D53F454DEF18D3611FB7BA0E9A5E30D9C7E1CCAF733789D743D', '08ED3730AB95598A279FB85F594E45C29232704A20B5F8986010260A92B0653E')
-        $previousHud = $previousHud -or ($rel -eq 'data\ui\screens\hud.lua' -and $current -eq 'EC8BF7E1BCB5923343A3C265DB7B0769A297A814472F482E1CD4F281F802105B') -or ($rel -eq 'data\ui\uisprites.lua' -and $current -eq '324F43C990EC0757B921A641670FF66A20CDE22BE9E5EBD1DBA8A61BB13F6FC4')
+        $previousHud = $previousHud -or ($rel -eq 'data\ui\screens\hud.lua' -and $current -eq 'EC8BF7E1BCB5923343A3C265DB7B0769A297A814472F482E1CD4F281F802105B')
+        $previousHud = $previousHud -or ($rel -eq 'data\ui\uisprites.lua' -and $current -in $script:LegacySprites)
         # Any older build of this installer: the file still holds what it wrote.
         $previousHud = $previousHud -or ($state.ContainsKey($rel) -and $current -and $current -eq $state[$rel].installed)
         # One of our other layouts (also when put in by hand, e.g. Minimalist from the Workshop).
@@ -266,7 +280,7 @@ function Get-PackStatus([string]$Game) {
     $hudInstalled = [bool]$layout
     if ($layout -and $layout -ne "minimalist") {
         foreach ($rel in @($script:HudFiles.Keys | Select-Object -Skip 1)) {
-            if ((Get-Sha (Join-Path $Game $rel)) -ne (Get-Sha (Join-Path $script:PackRoot "payload\hud\$rel"))) { $hudInstalled = $false }
+            if ((Get-Sha (Join-Path $Game $rel)) -ne (Get-Sha (Get-HudSource $Game $rel))) { $hudInstalled = $false }
         }
     }
     # Icon opacity: what the last install recorded, while those files are still ours.
@@ -348,7 +362,7 @@ function Install-Pack {
     if ($Hud) {
         $status = Get-PackStatus $Game
         if (-not $status.HudCompatible) {
-            throw (L "HUD сделан для Forts 1.39.0 r22745, а файлы интерфейса у тебя другие (другая версия игры или чужой мод).")
+            throw (L "Файлы интерфейса не совпадают с поддерживаемыми версиями Forts 1.39 и 1.40. Проверь файлы игры в Steam и попробуй снова.")
         }
         if (-not $script:Layouts.Contains($Layout)) { throw (L "Неизвестный HUD.") }
         $layoutDir = Join-Path $script:PackRoot "payload\layouts\$Layout"
@@ -356,7 +370,7 @@ function Install-Pack {
             # nutellafish's own hud.lua and textures; the game's uisprites and transaction stay.
             $plan += @{ rel = 'data\ui\screens\hud.lua'; source = (Join-Path $layoutDir "hud.lua"); owner = "hud" }
         } else {
-            foreach ($rel in $script:HudFiles.Keys) { $plan += @{ rel = $rel; source = (Join-Path $script:PackRoot "payload\hud\$rel"); owner = "hud" } }
+            foreach ($rel in $script:HudFiles.Keys) { $plan += @{ rel = $rel; source = (Get-HudSource $Game $rel); owner = "hud" } }
             if ($Layout -eq "zors") { $plan[0].source = Join-Path $layoutDir "hud.lua" }  # same layout, purple colours
             if (-not $script:HudSkins.Contains($HudSkin)) { throw (L "Неизвестный скин HUD.") }
             foreach ($tex in Get-ChildItem -LiteralPath (Get-HudSkinTextures $HudSkin) -File) {
@@ -429,6 +443,13 @@ function Install-Pack {
     $backup = Join-Path $Game $script:BackupName
     New-Item -ItemType Directory -Force -Path $backup | Out-Null
     $state = Read-State $Game
+    foreach ($entry in @($state.Values)) {
+        $current = Get-Sha (Join-Path $Game $entry.path)
+        if ($current -ne $entry.installed -and ($current -eq $entry.original -or
+            ($entry.path -eq 'data\ui\uisprites.lua' -and $current -in @($script:HudFiles[$entry.path], $script:LegacySpritesHash)))) {
+            $state.Remove($entry.path)
+        }
+    }
     # Files a previous layout (or icon setting) put in that this install does not:
     # back to the game's own, so switching layouts leaves nothing of the old one.
     $replacing = @()

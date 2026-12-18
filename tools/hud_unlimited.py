@@ -204,6 +204,16 @@ def build(payload, game=ui.DEFAULT_GAME, out=None):
         globals_, f32 = ui.load(str(sprites), game)
         if redirect_sprites(globals_):
             write(globals_, f32, sprites)
+        # 1.39 has no textures for these three 1.40 sprites. Keep a separate
+        # table for it, with exactly the same HUD button and readout edits.
+        table = next(value for name, value in globals_ if name == "Sprites")
+        added = {"mouse_door", "mouse_blocked", "missile_targeting"}
+        legacy = [v for v in table.array() if not (
+            isinstance(v, ui.Call) and v.func == "SimpleSprite" and v.args[0] in added)]
+        if len(legacy) + len(added) != len(table.entries):
+            raise ValueError("Rebuild uisprites.lua from Forts 1.40.0.0 r23208")
+        table.entries = ui.Table.of(legacy).entries
+        write(globals_, f32, payload / "legacy/uisprites.lua")
     # One copy for every button skin the installer can pick (dlc3 lives with the HUD files).
     folders = [payload / "hud/data/ui/textures/HUD/custom"]
     folders += sorted(p for p in (payload / "skins").iterdir() if p.is_dir())

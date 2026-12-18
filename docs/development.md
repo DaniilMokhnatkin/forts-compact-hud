@@ -53,9 +53,9 @@ EXE не нужны внешние конвертеры.
 
 ## Исходные файлы игры
 
-Файлы игры в репозитории не лежат (`.gitignore`): скопируй из своей Forts 1.39 `data\ui\screens\hud.lua`,
+Файлы игры в репозитории не лежат (`.gitignore`): скопируй из своей Forts 1.40.0.0 r23208 `data\ui\screens\hud.lua`,
 `data\ui\screens\transaction.lua`, `data\ui\uisprites.lua` в `original\` (а `uisprites.lua` ещё в `reference\`),
-`data\ui\textures\mouse_target*.dds` в `textures\vanilla\`. Дальше по шагам из `tools\build_setup.ps1`.
+`data\ui\textures\mouse_target*.dds` в `textures\vanilla\`. При сборке из новой таблицы спрайтов создаётся также вариант для 1.39 без трёх новых спрайтов. Дальше по шагам из `tools\build_setup.ps1`.
 
 ## Что здесь
 

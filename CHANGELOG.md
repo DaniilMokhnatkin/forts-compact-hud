@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.5 — 2026-12-18
+
+- Support Forts 1.40.0.0 r23208 and keep its door, blocked action and missile targeting sprites. Forts 1.39 retains its previous HUD sprite table.
+- Reinstall after Steam resets some or all managed files. Setup backs up the new originals before writing and still protects unrecognized changes.
+- Reduce vertical padding on the Icons page so the controls fit at the default window size.
+
 ## 1.20.4 — 2026-12-06
 
 - The hand stays centered on the beam when you change the cursor size.

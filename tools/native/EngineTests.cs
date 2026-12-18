@@ -241,6 +241,37 @@ static class EngineTests {
             var engine=new Engine(Path.Combine(root,"setup"));
             var initial=Snapshot(game);
             Check(engine.Status(game).HudCompatible,"vanilla compatibility");
+            const string sprites=@"data\ui\uisprites.lua";
+            string spriteFile=Path.Combine(game,sprites);
+            string stock=Engine.Hash(spriteFile);
+            string legacy=engine.Payload(@"legacy\uisprites.lua");
+            string modernTable=engine.Payload(@"hud\"+sprites);
+            Check(stock=="5D9F636D552217C78450AD4324207673D62279DB92335C63604F44CC10716BF3","fixture uses Forts 1.40 r23208");
+            Check(Engine.Hash(legacy)=="96AC1727931C6115738A9F6356631CBB93F5017B02B63F90DB6840A1AC3DFC67","1.39 sprite table matches Setup 1.20.4");
+            string table=System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(modernTable));
+            Check(new[]{"mouse_door","mouse_blocked","missile_targeting"}.All(table.Contains),"1.40 retains the new targeting sprites");
+            var update=CursorSet("neon","nlp",20);
+            update.Hud=true;update.Crosshair="cross";update.Size=80;update.SkipIntro=true;update.Icons["repair"]=40;
+            File.Copy(legacy,spriteFile,true);
+            engine.Install(game,update,null);
+            Check(Engine.Hash(spriteFile)==Engine.Hash(legacy)&&engine.Status(game).HudInstalled,"legacy HUD uses 1.39 sprites");
+            // Steam restores stock files but leaves our backup and custom art.
+            File.Copy(Path.Combine(root,@"original\uisprites.lua"),spriteFile,true);
+            foreach(string rel in new[]{@"data\ui\screens\hud.lua",@"data\ui\screens\transaction.lua",Engine.CrossFiles[0],Engine.CursorFiles[1],@"data\ui\textures\repair.dds"})
+                File.Copy(Path.Combine(game,Engine.BackupName,rel),Path.Combine(game,rel),true);
+            File.Delete(Path.Combine(game,@"data\db\constants_user.lua"));
+            string bak=Path.Combine(game,Engine.BackupName,sprites);
+            Reject(()=>engine.Install(game,update,(step,total,label)=>{if(step==total)throw new IOException("injected");}),"failed migration aborts the transaction");
+            Check(Engine.Hash(spriteFile)==stock&&Engine.Hash(bak)==Engine.Hash(legacy),"failed migration rolls back both game and backup");
+            engine.Install(game,update,null);
+            var upgraded=engine.Status(game);
+            Check(upgraded.HudInstalled&&upgraded.Crosshair=="cross"&&upgraded.Cursor=="neon"&&upgraded.SkipIntro&&upgraded.Icons["repair"]==40,"all components reinstall after a partial Steam reset");
+            Check(Engine.Hash(spriteFile)==Engine.Hash(modernTable)&&Engine.Hash(bak)==stock,"1.40 gets its own sprite table and fresh backup");
+            File.WriteAllText(spriteFile,"external modification");
+            Reject(()=>engine.Install(game,update,null),"unknown sprite tables stay protected");
+            Check(File.ReadAllText(spriteFile)=="external modification","foreign sprites survive refused reinstall");
+            File.Copy(modernTable,spriteFile,true);
+            Check(engine.Restore(game,null).Count==0&&Same(initial,Snapshot(game)),"migration restores the shipping 1.40 originals");
             Reject(() => Engine.SafePath(game,"..\\outside"),"reject path traversal");
             Reject(() => Engine.SafePath(game,game),"reject absolute path");
             Reject(() => engine.Install(game,new Options{Hud=true,Layout="unknown"},null),"reject unknown layout before writes");

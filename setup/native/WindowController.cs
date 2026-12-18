@@ -378,7 +378,7 @@ namespace FortsSetup {
         }
         void MakeIcons() {
             var rows=UI<StackPanel>("IconRows");
-            var headers=IconRow(new Thickness(12,12,12,0));
+            var headers=IconRow(new Thickness(12,8,12,0));
             var opacity=new TextBlock{Text=L("Непрозрачность"),Style=(Style)Window.FindResource("RowNote")};
             var size=new TextBlock{Text=L("Размер"),Style=(Style)Window.FindResource("RowNote")};
             Grid.SetColumn(opacity,2);headers.Children.Add(opacity);

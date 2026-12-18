@@ -119,8 +119,8 @@ $script:English = @{
     "Доступна версия {0}" = "Version {0} is available"; "Скачать" = "Download"
     # engine
     "В этой папке нет Forts.exe." = "There is no Forts.exe in this folder."; "Закрой Forts и попробуй ещё раз." = "Close Forts and try again."
-    "HUD сделан для Forts 1.39.0 r22745, а файлы интерфейса у тебя другие (другая версия игры или чужой мод)." =
-        "The HUD is made for Forts 1.39.0 r22745, but your interface files differ (another game version or someone else's mod)."
+    "Файлы интерфейса не совпадают с поддерживаемыми версиями Forts 1.39 и 1.40. Проверь файлы игры в Steam и попробуй снова." =
+        "The interface files do not match supported Forts 1.39 or 1.40 versions. Verify the game files in Steam and try again."
     "Размер прицела должен быть от 50 до 200%, с шагом 5%." = "Crosshair size must be 50 to 200% in 5% steps."
     "Неизвестный прицел." = "Unknown crosshair."; "Не хватает текстуры прицела." = "A crosshair texture is missing."
     "Неизвестный цвет прицела." = "Unknown crosshair colour."; "Копирую {0}" = "Copying {0}"; "Не удалось записать {0}." = "Could not write {0}."
