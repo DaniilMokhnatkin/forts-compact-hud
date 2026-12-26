@@ -112,6 +112,15 @@ static class BackgroundTests {
             string hudBeforeReset=Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"));
             string state=Path.Combine(game,Engine.BackupName,"state.json"),before=File.ReadAllText(state);
             var different=(byte[])dds.Clone();different[128]=100;
+            // Fail at the last progress notification, after both HUD and art were written.
+            bool reachedEnd=false;
+            Reject(()=>engine.Install(game,new Options{Hud=true,Layout="zors",MenuBackground=different,ScreensBackground=different},(step,total,text)=>{
+                if(step==total){reachedEnd=true;throw new IOException("injected final write failure");}
+            }),"combined HUD and background failure is surfaced");
+            Check(reachedEnd&&Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"))==hudBeforeReset&&File.ReadAllText(state)==before&&
+                Engine.MenuSkins.All(skin=>File.ReadAllBytes(Path.Combine(game,MainRel(skin))).SequenceEqual(installedDds)&&
+                File.ReadAllBytes(Path.Combine(game,Path.GetDirectoryName(MainRel(skin)),"FE-AllScreens-BG.dds")).SequenceEqual(installedDds)),
+                "failed combined install rolls back HUD, menu, lobby and receipts");
             Reject(()=>engine.Install(game,new Options{MenuBackground=different},(step,total,text)=>{if(step==3)throw new IOException("injected");}),"write failure is surfaced");
             Check(File.ReadAllText(state)==before&&File.ReadAllBytes(Path.Combine(game,MainRel("base"))).SequenceEqual(installedDds),"failed background install rolls back texture and state");
             Reject(()=>engine.Install(game,new Options{MenuBackground=new byte[128]},null),"invalid DDS refused before writes");

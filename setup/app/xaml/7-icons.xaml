@@ -11,7 +11,7 @@
                     <StackPanel x:Name="IconPreview" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Grid>
                 </f:Squircle>
-                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,12,0,0" Padding="0,0,0,8">
+                <f:Squircle Radius="14" Background="{DynamicResource Group}" Margin="0,12,0,0" Padding="0,0,0,8">
                   <StackPanel x:Name="IconRows"/>
                 </f:Squircle>
               </StackPanel>
@@ -20,8 +20,47 @@
                 <TextBlock Text="Иконки и запуск" Style="{StaticResource PageTitle}"/>
                 <TextBlock Style="{StaticResource PageNote}" Text="Настрой вид значков над фортом."/>
                 <Button x:Name="IconsReset" Style="{StaticResource Secondary}" Content="Вернуть всем 100%" Margin="0,14,0,0"/>
+                <TextBlock Text="Таймеры у курсора" Style="{StaticResource Section}"/>
+                <f:Squircle Radius="14" Background="{DynamicResource Group}">
+                  <StackPanel>
+                    <Grid Margin="12,9">
+                      <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                      <TextBlock Text="КД при прицеливании" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                      <CheckBox x:Name="ReloadTimerSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right"
+                                IsChecked="True" AutomationProperties.Name="КД при прицеливании"/>
+                      <Grid Grid.Row="1" Margin="0,5,0,0" IsEnabled="{Binding IsChecked, ElementName=ReloadTimerSwitch}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+                        <StackPanel x:Name="ReloadTimerSample" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                          <Path Data="M12,6 A5.5,5.5 0 1 0 11,10 M12,1 L12,6 7,6" Stroke="{StaticResource Label}" StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                          <TextBlock Text="3.5" Margin="3,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <Slider Grid.Column="1" x:Name="ReloadTimerScale" Style="{StaticResource SizeRange}" Minimum="50" Maximum="150"
+                                TickFrequency="5" IsSnapToTickEnabled="True" Value="100" Height="30"/>
+                        <TextBlock Grid.Column="2" x:Name="ReloadTimerValue" Text="100%" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                      </Grid>
+                    </Grid>
+                    <Border Background="{StaticResource Hairline}" Height="1" Margin="12,0"/>
+                    <Grid Margin="12,9">
+                      <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                      <TextBlock Text="Время строительства" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                      <CheckBox x:Name="BuildTimerSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right"
+                                IsChecked="True" AutomationProperties.Name="Время строительства"/>
+                      <Grid Grid.Row="1" Margin="0,5,0,0" IsEnabled="{Binding IsChecked, ElementName=BuildTimerSwitch}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+                        <StackPanel x:Name="BuildTimerSample" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
+                          <Path Data="M1,7 A6,6 0 1 1 13,7 A6,6 0 1 1 1,7 M7,3 L7,7 10,9" Stroke="{StaticResource Label}" StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                          <TextBlock Text="30" Margin="3,0,0,0" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <Slider Grid.Column="1" x:Name="BuildTimerScale" Style="{StaticResource SizeRange}" Minimum="50" Maximum="150"
+                                TickFrequency="5" IsSnapToTickEnabled="True" Value="100" Height="30"/>
+                        <TextBlock Grid.Column="2" x:Name="BuildTimerValue" Text="100%" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                      </Grid>
+                    </Grid>
+                  </StackPanel>
+                </f:Squircle>
+                <TextBlock Style="{StaticResource RowNote}" Margin="0,8,0,0" Text="Масштаб меняет значок и цифры. Чтобы скрыть обычный значок, поставь непрозрачность 0%."/>
                 <TextBlock Text="Запуск игры" Style="{StaticResource Section}"/>
-                <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                <f:Squircle Radius="14" Background="{DynamicResource Group}">
                   <Grid Margin="12,9">
                     <StackPanel Margin="0,0,48,0">
                       <TextBlock Text="Пропускать заставку" Style="{StaticResource RowTitle}"/>

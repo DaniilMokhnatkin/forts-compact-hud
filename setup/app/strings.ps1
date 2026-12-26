@@ -79,8 +79,15 @@ $script:English = @{
     "Скин HUD в игре" = "HUD skin in the game"; "Кнопки рисуются под выбранный скин" = "Our buttons are drawn for the chosen skin"
     "{0} · определён по настройкам игры" = "{0} · read from the game's settings"; "По умолчанию" = "Default"; "Луноход" = "Moonshot"; "Классика" = "Classic"; "Склад оружия" = "Armoury"
     "Скин HUD: " = "HUD skin: "; "Фото {0}" = "Photo {0}"; "Неизвестный скин HUD." = "Unknown HUD skin."
-    "Неизвестный HUD." = "Unknown HUD."; "Прозрачность иконок: от 10 до 100%." = "Icon opacity: 10 to 100%."
+    "Неизвестный HUD." = "Unknown HUD."; "Прозрачность иконок: от 0 до 100%." = "Icon opacity: 0 to 100%."
     "Компактный" = "Compact"; "Тушение" = "Extinguish"; "Строительство" = "Construction"; "Ремонт" = "Repair"
+    "Таймеры у курсора" = "Cursor timers"
+    "КД при прицеливании" = "Reload while aiming"
+    "Время строительства" = "Build time"
+    "Размер таймера" = "Timer size"
+    "Масштаб меняет значок и цифры. Чтобы скрыть обычный значок, поставь непрозрачность 0%." = "Scale changes the icon and digits. Set opacity to 0% to hide a regular icon."
+    "Недопустимый размер таймера." = "Invalid timer size."
+    "Формат таймера не поддерживается. Верни стандартный размер или проверь файлы Forts." = "Unsupported timer format. Reset the size or verify your Forts files."
     # layouts and icons
     "Выбери вид интерфейса. Без модов: меняются только файлы интерфейса, оригиналы сохраняются." = 'Pick a HUD. No mods: only interface files change, the originals are kept.'
     "Установить HUD" = "Install the HUD"; "Выбранный HUD" = "Chosen HUD"; "Мастерская Steam" = "Steam Workshop"
@@ -130,7 +137,7 @@ $script:English = @{
     "Копия {0} повреждена, остановился." = "The backup of {0} is damaged; stopped."
     "Фон меню" = "Menu background"
     "Свой фон Forts" = "Your Forts background"
-    "Выбери картинку для главного меню. Для лобби и остальных экранов можно добавить отдельный фон без надписей." = "Choose a main menu image. You can add a separate clean background for the lobby and other screens."
+    "Фон по желанию. Перетащи картинку на экран меню или в блок лобби. «Установить» применит весь набор." = "Backgrounds are optional. Drop an image on the menu or lobby preview. Install applies all your choices."
     "Главное меню" = "Main menu"
     "Лобби и другие экраны" = "Lobby and other screens"
     "Изображение не выбрано" = "No image selected"
@@ -144,7 +151,6 @@ $script:English = @{
     "PNG, JPG или BMP · обрезка по центру до 16:9 · 1920×1080. Прозрачные области станут чёрными." = "PNG, JPG or BMP · centre crop to 16:9 · 1920×1080. Transparent areas become black."
     "Применяется к обычным темам меню, включая DLC. Сезонные темы могут показывать свой фон. После установки перезапусти Forts." = "Applies to regular menu themes, including DLC. Seasonal themes may show their own background. Restart Forts after installing."
     "Вернуть сохранённые фоны" = "Restore saved backgrounds"
-    "На этой странице устанавливаются только фоны. HUD, прицел и иконки настраиваются отдельно." = "This page applies backgrounds only. HUD, crosshair and icons are configured separately."
     "Не удалось открыть изображение. " = "Could not open the image. "
     "Выбранное изображение" = "Selected image"
     "Выбран" = "Selected"
@@ -264,7 +270,7 @@ $script:English['Свои картинки; пустые роли останут
 $script:English['Указатель, ссылка и камера в одном стиле'] = 'Pointer, link and camera in one style'
 $script:English['Из схемы Windows'] = 'From the Windows scheme'
 $script:English['Берётся то, что выбрано в Windows сейчас. Анимированные курсоры попадут в игру первым кадром.'] = 'Uses what Windows has selected now. Animated cursors go into the game as their first frame.'
-$script:English['PNG с прозрачностью, DDS, CUR, ANI или ICO. Точка клика — то место картинки, которым ты целишься.'] = 'Transparent PNG, DDS, CUR, ANI or ICO. The click point is the spot of the picture you aim with.'
+$script:English['Перетащи PNG, DDS, CUR, ANI или ICO в окно. Точка клика — место, которым ты целишься.'] = 'Drop a PNG, DDS, CUR, ANI or ICO here. The click point is where you aim.'
 $script:English['Сохранённая картинка'] = 'Saved picture'
 $script:English['Не выбрано — останется из игры'] = 'Not chosen — keeps the game''s cursor'
 $script:English['Выбрать файл…'] = 'Choose file…'

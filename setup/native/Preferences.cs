@@ -22,7 +22,7 @@ namespace FortsSetup {
     }
     // This directory is outside Native/<package hash>, so replacing the EXE keeps it.
     public sealed class Preferences {
-        readonly string root;
+        internal readonly string root;
         readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=512*1024};
         public Preferences(string directory){root=Path.GetFullPath(directory);}
         public static Preferences Default(){return new Preferences(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FortsSetup","Preferences"));}
@@ -63,7 +63,7 @@ namespace FortsSetup {
             }
             return sources.Count>0?sources:null;
         }
-        static void AtomicWrite(string file,byte[] data){
+        internal static void AtomicWrite(string file,byte[] data){
             string temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{File.WriteAllBytes(temp,data);if(File.Exists(file))File.Replace(temp,file,null);else File.Move(temp,file);}
             finally{if(File.Exists(temp))File.Delete(temp);}
@@ -83,7 +83,7 @@ namespace FortsSetup {
                     CursorImages=SaveCursors(o.CursorSources),
                     Selection=new Options{Hud=o.Hud,ClickThrough=o.ClickThrough,Layout=o.Layout,Skin=o.Skin,Crosshair=o.Crosshair,
                         CrosshairChoice=o.CrosshairChoice,ColorChoice=o.ColorChoice,Color=o.Color,Size=o.Size,SkipIntro=o.SkipIntro,
-                        Customization=o.Customization,Icons=o.Icons,IconSizes=o.IconSizes,BackgroundLogo=o.BackgroundLogo,MenuCrop=o.MenuCrop,ScreensCrop=o.ScreensCrop,
+                        Customization=o.Customization,Timers=o.Timers,Icons=o.Icons,IconSizes=o.IconSizes,BackgroundLogo=o.BackgroundLogo,MenuCrop=o.MenuCrop,ScreensCrop=o.ScreensCrop,
                         // "original" is a one-off action and is never kept as a pending choice.
                         Cursor=Engine.IsCursorId(o.Cursor)?o.Cursor:null,CursorColor=o.CursorColor,CursorSize=o.CursorSize,
                         CursorChoice=Engine.IsCursorId(o.CursorChoice)?o.CursorChoice:null,CursorColorChosen=o.CursorColorChosen}};
@@ -100,7 +100,8 @@ namespace FortsSetup {
                 if(!Engine.Colors.ContainsKey(o.Color??""))o.Color="white";
                 if(!Engine.Colors.ContainsKey(o.ColorChoice??""))o.ColorChoice=o.Color;
                 o.Size=Math.Max(50,Math.Min(200,o.Size/5*5));o.RestoreBackground=false;
-                o.Icons=(o.Icons??new Dictionary<string,int>()).Where(v=>Engine.IconIds.Contains(v.Key)&&v.Value>=10&&v.Value<=100).ToDictionary(v=>v.Key,v=>v.Value);
+                o.Timers=(o.Timers??new Dictionary<string,int>()).Where(v=>TimerScreens.Files.ContainsKey(v.Key)&&TimerScreens.Valid(v.Value)).ToDictionary(v=>v.Key,v=>v.Value);
+                o.Icons=(o.Icons??new Dictionary<string,int>()).Where(v=>Engine.IconIds.Contains(v.Key)&&v.Value>=0&&v.Value<=100).ToDictionary(v=>v.Key,v=>v.Value);
                 o.IconSizes=(o.IconSizes??new Dictionary<string,int>()).Where(v=>Engine.IconIds.Contains(v.Key)&&v.Value>=10&&v.Value<=100).ToDictionary(v=>v.Key,v=>v.Value);
                 if(o.Customization!=null)try{o.Customization.Validate();}catch{o.Customization=null;}
                 o.MenuBackgroundSource=LoadImage(state.MenuImage);o.ScreensBackgroundSource=LoadImage(state.ScreensImage);

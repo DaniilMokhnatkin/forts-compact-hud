@@ -254,7 +254,7 @@ namespace FortsSetup {
             bool windows=cursorChoice=="windows";
             Text("CursorFilesTitle",L(windows?"Из схемы Windows":"Свои файлы"));
             Text("CursorFilesNote",windows?L("Берётся то, что выбрано в Windows сейчас. Анимированные курсоры попадут в игру первым кадром."):
-                L("PNG с прозрачностью, DDS, CUR, ANI или ICO. Точка клика — то место картинки, которым ты целишься."));
+                L("Перетащи PNG, DDS, CUR, ANI или ICO в окно. Точка клика — место, которым ты целишься."));
             for(int i=0;i<CursorArt.Roles.Length;i++){
                 var role=CursorArt.Roles[i];string file=FileOf(role);
                 if(i>0)rows.Children.Add(new Border{Style=(Style)Window.FindResource("RowLine")});

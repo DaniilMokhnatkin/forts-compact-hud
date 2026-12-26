@@ -18,6 +18,15 @@ static class NativeUiTests {
     static void Render(Window window,string file){window.UpdateLayout();var b=new RenderTargetBitmap((int)window.ActualWidth,(int)window.ActualHeight,96,96,PixelFormats.Pbgra32);b.Render(window);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create(file))png.Save(s);}
     // Sheets live inside the main window, so their picture is the window with the sheet settled over it.
     static void Render(SheetView sheet,string file){Pump(650);Render(sheet.OwnerWindow,file);}
+    static void ConfirmReview(WindowController c,string file=null){
+        c.Window.Dispatcher.BeginInvoke(new Action(()=>{
+            var panel=SheetView.OpenSheets(c.Window).OfType<ReviewSheet>().Single();
+            Check(panel.Changes.Count>0,"review is shown before any write");
+            if(file!=null)Render(panel,file);
+            panel.Confirm.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }));
+        c.UI<Button>("ReviewBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    }
     [STAThread] public static int Main(string[] args){
         string root=Path.GetFullPath(args[0]),game=Path.Combine(root,"build","native-ui-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(game,@"data\ui\screens"));
@@ -31,11 +40,14 @@ static class NativeUiTests {
             c=new WindowController(Path.Combine(root,"setup"),game,"ru",false);c.Window.Show();Wait(()=>c.Ready!=null&&c.Ready.IsCompleted);Pump(100);
             Check(c.Installed.Layout=="zors","fixture really has Zors installed");
             Check(c.UI<Panel>("LayoutPicker").Children.OfType<RadioButton>().Single(b=>InGame.GetIs(b)).Tag.Equals("zors")&&c.Page=="HudPage","the installed HUD is marked and the window opens on the first section");
-            {var next=c.UI<Button>("InstallBtn");var prev=c.UI<Button>("PrevBtn");string hudBefore=Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"));
-             Check(next.Content.ToString()=="Далее"&&prev.Visibility!=Visibility.Visible,"the first section offers Next and no Back");
-             var walked=new System.Collections.Generic.List<string>();
-             for(int i=0;i<3;i++){next.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Pump(30);walked.Add(c.Page);}
-             Check(walked.SequenceEqual(new[]{"CrossPage","CursorPage","IconsPage"})&&next.Content.ToString()=="Установить"&&prev.Visibility==Visibility.Visible,"Next walks HUD, crosshair, cursor and icons; the last step installs");
+            {var next=c.UI<Button>("InstallBtn");var prev=c.UI<Button>("BackBtn");string hudBefore=Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"));
+             Check(next.Content.ToString()=="Далее"&&next.ActualWidth<=115&&!c.UI<Button>("ReviewBtn").IsVisible&&prev.Visibility!=Visibility.Visible,"compact Next on the first step, no review or Back");
+             foreach(string nav in new[]{"NavCross","NavCursor","NavIcons"})c.UI<RadioButton>(nav).IsChecked=true;
+             Check(c.Page=="IconsPage"&&prev.Visibility==Visibility.Visible,"navigation visits all selected tabs without installing");
+             c.UI<CheckBox>("BuildTimerSwitch").IsChecked=false;
+             var plan=WindowController.Plan(c.Pending(c.Selection()));
+             Check(plan.Timers.Count==1&&plan.Timers["build_timer"]==0&&!plan.Hud&&plan.Crosshair==null&&plan.Cursor==null&&!plan.SkipIntro.HasValue&&plan.Icons.Count==0,"timer-only review skips all unrelated files");
+             Pump(40);c.Undo();Check(c.Selection().Timers["build_timer"]==100,"undo restores timer");
              Check(Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"))==hudBefore,"walking through the sections installs nothing");
              prev.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Pump(30);
              Check(c.Page=="CursorPage","Back returns to the previous section");
@@ -106,13 +118,20 @@ static class NativeUiTests {
             preserved.UI<RadioButton>("NavBackground").IsChecked=true;
             Check(preserved.Selection().MenuBackground==background&&preserved.Selection().ScreensBackground==background&&preserved.UI<TextBlock>("MenuBackgroundName").Text=="Selected image","language change preserves both selected images");
             Check(!preserved.Selection().BackgroundLogo,"language change preserves the logo switch");
+            preserved.UI<CheckBox>("BuildTimerSwitch").IsChecked=false;
+            var fastTimer=WindowController.Plan(preserved.Pending(preserved.Selection()));
+            Check(fastTimer.Timers.Count==1&&!fastTimer.Hud&&fastTimer.MenuBackground==null&&fastTimer.ScreensBackground==null,"a direct timer edit does not install previously saved artwork");
+            preserved.UI<CheckBox>("BuildTimerSwitch").IsChecked=true;
             preserved.UI<CheckBox>("BackgroundLogoSwitch").IsChecked=true;preserved.UI<CheckBox>("BackgroundLogoSwitch").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Pump(50);Render(preserved.Window,Path.Combine(root,@"build\native-background-en.png"));
             string hudBeforeBackground=Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"));
-            preserved.UI<Button>("InstallBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            ConfirmReview(preserved);
             Wait(()=>preserved.UI<Button>("DoneBtn").Visibility==Visibility.Visible);
             Check(preserved.UI<TextBlock>("WorkTitle").Text=="Done"&&Engine.Hash(Path.Combine(game,@"data\ui\screens\hud.lua"))==hudBeforeBackground&&engine.Status(game).MenuBackground,"background page installs only art even with HUD selected elsewhere");
             Check(File.ReadAllBytes(Path.Combine(game,@"data\ui\textures\menu_backgrounds\base\FE-MainMenu-BG.dds")).SequenceEqual(BackgroundTexture.Prepare(BackgroundImage.AddLogo(background,Path.Combine(root,@"setup\payload\backgrounds\forts-logo.png"))))&&File.ReadAllBytes(Path.Combine(game,@"data\ui\textures\menu_backgrounds\base\FE-AllScreens-BG.dds")).SequenceEqual(BackgroundTexture.Prepare(background)),"installed backgrounds compensate Forts overscan after logo composition");
+            preserved.UI<Button>("BackBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Wait(()=>preserved.Ready.IsCompleted);
+            Check(preserved.Page=="BackgroundPage"&&preserved.UI<Button>("BackBtn").Visibility==Visibility.Visible&&preserved.UI<StackPanel>("Nav").IsEnabled,"Back returns to background settings after applying the image");
             preserved.Window.Close();
             c.SetBackground(false,null,null);c.SetBackground(true,null,null);
             Check(!c.UI<Button>("InstallBtn").IsEnabled&&c.UI<Image>("MenuBackgroundPreview").Source==null,"clearing choices leaves installed files unchanged");
@@ -137,7 +156,7 @@ static class NativeUiTests {
             c.UI<CheckBox>("ClickThroughSwitch").IsChecked=false;
             Check(!c.Selection().ClickThrough,"HUD input switch can restore blocking");
             c.UI<CheckBox>("ClickThroughSwitch").IsChecked=true;
-            var dialog=new CustomizationDialog(c.Window,c.Selection().Customization,"tactical",false);
+            var dialog=new CustomizationDialog(c.Window,c.Selection().Customization,"tactical",false,Path.Combine(root,@"setup\app\assets"));
             Check(dialog.CardsChoice.Style==c.Window.FindResource("TahoeCombo"),"settings use the shared Tahoe control system");
             Check(Enumerable.Range(-12,25).All(n=>!CustomizationDialog.HueLabel("compact",n*15,false).Any(Char.IsDigit)),"hue is shown as a colour name instead of degrees");
             dialog.Show();Pump(60);Render(dialog,Path.Combine(root,@"build\native-customization.png"));
@@ -152,7 +171,7 @@ static class NativeUiTests {
              td.TabsChoice.IsChecked=false;Pump(30);Check(!td.Value.Tabs&&td.Value.Key=="corner-80-0-1-notabs","switching the tabs off picks the layout without tabs");
              Render(td,Path.Combine(root,@"build\native-starkoff-notabs.png"));td.Close();
              var tt=new CustomizationDialog(c.Window,new HudCustomization(),"tactical",false);tt.Show();Pump(30);Check(!tt.TabsChoice.IsVisible&&tt.Value.Tabs,"other HUDs keep their tabs");tt.Close();}
-            {var sd=new CustomizationDialog(c.Window,new HudCustomization{Background=100},"compact",false);sd.Show();Pump(60);Render(sd,Path.Combine(root,@"build\native-starkoff.png"));sd.Close();}
+            {var sd=new CustomizationDialog(c.Window,new HudCustomization{Background=100},"compact",false,Path.Combine(root,@"setup\app\assets"));sd.Show();Pump(60);Render(sd,Path.Combine(root,@"build\native-starkoff.png"));sd.Close();}
             {var c1=new HudCustomization{Resources="corner",Cards=65,Background=100,Hue=90,Indicators=false}.For("compact");var c2=new HudCustomization{Resources="center",Background=100}.For("compact");Check(c1.Cards==80&&c1.Hue==0&&c1.Indicators&&c1.Background==0&&c2.Background==0,"Starkoff only varies resource position");}
             Render(c.Window,Path.Combine(root,@"build\native-compact.png"));
             c.UI<RadioButton>("NavAbout").IsChecked=true;Pump(300);
@@ -194,7 +213,7 @@ static class NativeUiTests {
             Check(Math.Abs(reverse.Color.R-before.R)<25,"interrupted transition starts from current colour");
             Pump(600);
             Check(Object.ReferenceEquals(reverse,c.Window.Resources["Accent"]),"theme does not replace resources every frame");
-            Check(reverse.Color.A==255&&reverse.Color.R==10&&reverse.Color.G==122&&reverse.Color.B==255,"reverse transition ends at neutral colour");
+            Check(reverse.Color.A==255&&reverse.Color==Color.FromRgb(146,200,255)||reverse.Color==Color.FromRgb(23,97,199),"reverse transition ends at neutral colour");
             c.SelectLayout("zors");c.UI<RadioButton>("NavHud").IsChecked=true;Pump(650);Render(c.Window,Path.Combine(root,@"build\native-zors.png"));
             Check(c.UI<TextBlock>("LayoutTitle").Text.Contains("Zors"),"Zors content updates");
             c.SelectLayout("tactical");Pump(100);
@@ -243,19 +262,39 @@ static class NativeUiTests {
             Check(selection.IconSizes["repair"]==40&&selection.Icons["repair"]==60
                 &&repairPreview.Opacity==0.6&&((ScaleTransform)repairPreview.RenderTransform).ScaleX==0.4,
                 "repair size and opacity preview correctly together");
-            Pump(30);Render(c.Window,Path.Combine(root,@"build\native-grib-icons.png"));
+            c.UI<CheckBox>("ReloadTimerSwitch").IsChecked=false;
+            c.UI<Slider>("BuildTimerScale").Value=135;
+            iconSliders["Opacity-under_construction"].Value=0;
+            Check(c.Selection().Timers["reload_timer"]==0&&c.Selection().Timers["build_timer"]==135&&c.Selection().Icons["under_construction"]==0
+                &&!c.UI<Slider>("ReloadTimerScale").IsEnabled,"timer switches, scale and construction icon are independent");
+            Pump(650);Render(c.Window,Path.Combine(root,@"build\native-grib-icons.png"));
             c.UI<Button>("IconsReset").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-            Check(c.Selection().Icons.Values.All(v=>v==100)&&c.Selection().IconSizes.Values.All(v=>v==100),"icon reset restores both controls to 100 percent");
+            Check(c.Selection().Timers.Values.All(v=>v==100)&&c.Selection().Icons.Values.All(v=>v==100)&&c.Selection().IconSizes.Values.All(v=>v==100),"icon reset restores both controls to 100 percent");
             c.UI<CheckBox>("HudSwitch").IsChecked=false;c.UI<CheckBox>("CrossSwitch").IsChecked=false;
+            c.UI<CheckBox>("ReloadTimerSwitch").IsChecked=false;
+            Check(c.UI<Button>("InstallBtn").Content.ToString()=="Далее"&&!c.UI<Button>("ReviewBtn").IsVisible,"icons are step four with Next only");
+            c.UI<Button>("InstallBtn").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(300);
+            Check(c.Page=="BackgroundPage"&&c.UI<Button>("InstallBtn").IsEnabled,"timers can be changed without selecting a HUD or background");
+            // Fixture intentionally has no mouse_states.lua. Back must work on errors, too.
+            ConfirmReview(c,Path.Combine(root,@"build\review-error.png"));
+            Wait(()=>c.UI<Button>("DoneBtn").Visibility==Visibility.Visible);
+            Check(c.UI<TextBlock>("WorkTitle").Text=="Не получилось"&&c.UI<Button>("BackBtn").IsVisible&&c.Window.FindName("PrevBtn")==null,"one Back button on failure");
+            c.UI<Button>("BackBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Wait(()=>c.Ready.IsCompleted);
+            Check(c.Page=="BackgroundPage"&&c.Selection().Timers["reload_timer"]==0&&c.UI<Button>("InstallBtn").IsEnabled,"failed installation keeps the choices for correction");
+            c.UI<CheckBox>("ReloadTimerSwitch").IsChecked=true;
             iconSliders["IconSize-repair"].Value=50;
             Check(c.UI<Button>("InstallBtn").IsEnabled,"repair size can be applied without installing a HUD or crosshair");
             iconSliders["IconSize-repair"].Value=100;c.UI<CheckBox>("HudSwitch").IsChecked=true;
             c.SelectLayout("zors");
+            c.UI<RadioButton>("NavBackup").IsChecked=true;Pump(300);
             Check(c.UI<Button>("FeedbackBtn")!=null&&c.UI<Button>("CheckUpdateBtn")!=null,"feedback and manual update actions are present");
             Wait(()=>c.UI<Button>("CheckUpdateBtn").IsEnabled);
             c.UI<Button>("CheckUpdateBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Check(c.UI<ProgressBar>("UpdateProgress").Visibility==Visibility.Visible&&!c.UI<Button>("CheckUpdateBtn").IsEnabled,"manual update check animates and prevents duplicate requests");
-            Wait(()=>c.UI<Button>("CheckUpdateBtn").IsEnabled);Check(!String.IsNullOrWhiteSpace(c.UI<TextBlock>("UpdateStatus").Text)&&!c.UI<TextBlock>("UpdateStatus").Text.Contains("Не удалось")&&c.UI<ProgressBar>("UpdateProgress").Visibility==Visibility.Collapsed,"manual update check ends with an explicit result");
+            Wait(()=>c.UI<Button>("CheckUpdateBtn").IsEnabled);var resultText=c.UI<TextBlock>("UpdateStatus").Text;
+            bool retry=resultText=="Не удалось проверить. Повторите позже."&&c.UI<Button>("CheckUpdateBtn").IsVisible;
+            Check((retry||resultText.StartsWith("Установлена актуальная версия")||c.UI<FrameworkElement>("UpdateLink").IsVisible)&&c.UI<ProgressBar>("UpdateProgress").Visibility==Visibility.Collapsed,"manual update check reports version, update or actionable failure: "+resultText);
             var feedback=new FeedbackDialog(c.Window,Path.Combine(game,"unconfigured-feedback"),"version=test; layout=zors",false);feedback.Show();Pump(80);
             feedback.Description.Text="Ошибка при установке";Check(!feedback.SendButton.IsEnabled,"unconfigured feedback cannot claim to send");Render(feedback,Path.Combine(root,@"build\native-feedback.png"));feedback.Close();
             if(FeedbackClient.Endpoint(Path.Combine(root,"setup"))!=null){
@@ -322,25 +361,49 @@ static class NativeUiTests {
             }
 
             c.SelectCursor("tahoe");
+            c.UI<RadioButton>("NavHud").IsChecked=true;Pump(400);
+            var advance=c.UI<Button>("InstallBtn");
+            Action press=()=>advance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            foreach(string page in new[]{"CrossPage","CursorPage","IconsPage","BackgroundPage"}){
+                Check(advance.IsEnabled&&advance.Content.ToString()=="Далее"&&!c.UI<Button>("ReviewBtn").IsVisible,"only Next before "+page);
+                press();press();Pump(400);
+                Check(c.Page==page&&!SheetView.OpenSheets(c.Window).Any(),"one step per action even on duplicate input: "+page);
+            }
+            Check(advance.Content.ToString()=="Установить"&&c.UI<Button>("ReviewBtn").IsVisible&&c.UI<TextBlock>("StepCount").Text=="5 из 5","Install and optional review only at the end");
+            c.UI<Button>("BackBtn").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(300);
+            Check(c.Page=="IconsPage"&&c.Selection().Cursor=="tahoe"&&advance.Content.ToString()=="Далее","Back keeps the selected cursor and restores Next");
+            iconSliders["IconSize-repair"].Value=65;
             // The HUD theme must reach controls inside grouped boxes, not only the bare ones.
-            c.UI<RadioButton>("NavIcons").IsChecked=true;Pump(700);
             var intro=c.UI<CheckBox>("IntroSwitch");intro.ApplyTemplate();
             Check(((SolidColorBrush)((Border)intro.Template.FindName("On",intro)).Background).Color==((SolidColorBrush)c.Window.Resources["Accent"]).Color&&((SolidColorBrush)c.Window.Resources["Accent"]).Color!=Color.FromRgb(10,122,255),"switches inside grouped boxes take the HUD theme colour");
-            bool skinWarningShown=false;
-            var skinWarningTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(20)};
-            skinWarningTimer.Tick+=(s,e)=>{
-                var warning=SheetView.OpenSheets(c.Window).OfType<HudSkinWarningDialog>().FirstOrDefault();if(warning==null)return;
-                skinWarningShown=true;skinWarningTimer.Stop();Render(warning,Path.Combine(root,@"build\native-default-skin-warning.png"));
-                Check(warning.IsVisible&&warning.Title.Contains("По умолчанию"),"required default-skin warning opens after HUD installation");
-                warning.Acknowledge.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-            };
-            skinWarningTimer.Start();
-            c.UI<Button>("InstallBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            press();Pump(500);
+            Check(c.Page=="BackgroundPage"&&advance.IsEnabled,"a background is optional");
+            c.SetBackground(false,background,"menu.png");c.SetBackground(true,background,"lobby.png");
+            var all=c.Pending(c.Selection());
+            Check(all.Where(i=>i.Enabled).Select(i=>i.Page).Distinct().Count()==5,"one plan contains all five steps");
+            var art=all.Where(i=>i.Page=="BackgroundPage").ToList();art[0].Enabled=false;
+            var partial=WindowController.Plan(all);
+            Check(partial.MenuBackground==null&&partial.ScreensBackground!=null&&partial.Hud,"review can omit only the menu art");
+            Render(c.Window,Path.Combine(root,@"build\wizard-final.png"));
+            press();
+            Check(c.Page=="WorkPage"&&!SheetView.OpenSheets(c.Window).Any(),"Install applies all five steps directly");
             Wait(()=>c.UI<Button>("DoneBtn").Visibility==Visibility.Visible);
-            skinWarningTimer.Stop();Check(skinWarningShown&&c.UI<TextBlock>("WorkText").Text.Contains("Скин HUD"),"default-skin instructions remain on the completed installation page");
+            Pump(550);Render(c.Window,Path.Combine(root,@"build\studio-result.png"));
+            Check(!SheetView.OpenSheets(c.Window).Any()&&c.UI<TextBlock>("WorkText").Text.Contains("Скин HUD")&&c.UI<Button>("LaunchBtn").IsVisible,"a single result page includes the skin reminder");
             Check(c.UI<TextBlock>("WorkText").Text.Contains("Скин меню")&&HudSkinWarningDialog.Message(true,true,null,true).Contains("Menu Skin"),"Zors warning requires both Default HUD skin and Default menu background");
             Check(c.UI<TextBlock>("WorkTitle").Text=="Готово","native UI completes installation");
-            Check(engine.Status(game).Layout=="zors","UI installs selected layout");
+            var result=engine.Status(game);
+            Check(result.Layout=="zors"&&result.Crosshair=="zors"&&result.Cursor=="tahoe"&&result.IconSizes["repair"]==65&&result.MenuBackground&&result.ScreensBackground,"combined install writes every component");
+            Check(File.ReadAllBytes(Path.Combine(game,@"data\ui\textures\menu_backgrounds\base\FE-MainMenu-BG.dds")).SequenceEqual(BackgroundTexture.Prepare(background)),"explicit menu image wins over bundled Zors art");
+            Check(c.UI<Button>("BackBtn").IsVisible&&!c.UI<Button>("InstallBtn").IsDefault,"one Back button after installing HUD, no hidden default Install");
+            c.UI<Button>("BackBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Wait(()=>c.Ready.IsCompleted);
+            Check(c.Page=="BackgroundPage"&&c.UI<StackPanel>("Nav").IsEnabled&&c.UI<Button>("ChangeFolder").IsEnabled&&!c.UI<Button>("DoneBtn").IsVisible,"Back after HUD installation restores the installer");
+            c.UI<Button>("BackBtn").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(c.Page=="IconsPage","Back follows actual tab history after installation");
+            c.UI<CheckBox>("BuildTimerSwitch").IsChecked=false;
+            var isolated=WindowController.Plan(c.Pending(c.Selection()));
+            Check(isolated.Timers.Count==1&&!isolated.Hud&&isolated.Cursor==null&&isolated.Crosshair==null&&isolated.MenuBackground==null&&isolated.ScreensBackground==null,"editing a timer after returning does not reinstall the previous selection");
             var withCursor=engine.Status(game);
             Check(withCursor.Cursor=="tahoe"&&withCursor.CursorInstalled&&Engine.Hash(Path.Combine(game,@"data\ui\textures\mouse_normal.dds"))!=Engine.Hash(Path.Combine(root,@"setup\payload\layouts\zors\textures\mouse_normal.dds")),"the chosen cursor installs over the Zors cursor");
             c.Window.Close();

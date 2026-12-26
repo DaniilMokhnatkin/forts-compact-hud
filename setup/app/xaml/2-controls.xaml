@@ -48,8 +48,8 @@
 
     <Style x:Key="Primary" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Height" Value="30"/>
+      <Setter Property="Foreground" Value="#151621"/>
+      <Setter Property="Height" Value="34"/>
       <Setter Property="MinWidth" Value="96"/>
       <Setter Property="Padding" Value="16,0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
@@ -58,8 +58,8 @@
           <ControlTemplate TargetType="Button">
             <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
-              <Border x:Name="B" CornerRadius="8" Background="{DynamicResource Accent}"/>
-              <Border x:Name="Veil" CornerRadius="8" Background="White" Opacity="0"/>
+              <Border x:Name="B" CornerRadius="18" Background="{DynamicResource Accent}"/>
+              <Border x:Name="Veil" CornerRadius="18" Background="White" Opacity="0"/>
               <ContentPresenter x:Name="T" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontWeight="SemiBold"/>
             </Grid>
@@ -88,16 +88,17 @@
     </Style>
 
     <Style x:Key="Secondary" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource Fill}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{StaticResource Label}"/>
-      <Setter Property="Height" Value="30"/>
+      <Setter Property="Height" Value="34"/>
       <Setter Property="Padding" Value="13,0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid Background="Transparent">
-              <Border x:Name="B" CornerRadius="8" Background="{StaticResource Fill}"/>
+              <Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}"/>
               <ContentPresenter x:Name="T" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 TextElement.Foreground="{TemplateBinding Foreground}"/>
             </Grid>
@@ -195,19 +196,19 @@
     <Style x:Key="Nav" TargetType="RadioButton">
       <Setter Property="GroupName" Value="Nav"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Height" Value="28"/>
+      <Setter Property="Height" Value="34"/>
       <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border Background="Transparent" Padding="11,0" CornerRadius="7">
+            <Border Background="Transparent" Padding="12,0" CornerRadius="17">
               <ContentPresenter x:Name="Body" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="TextElement.Foreground" Value="{StaticResource Label}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Body" Property="TextElement.Foreground" Value="White"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Body" Property="TextElement.Foreground" Value="{StaticResource Label}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -231,7 +232,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="L" Property="TextElement.Foreground" Value="{StaticResource Label}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="L" Property="TextElement.Foreground" Value="White"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="L" Property="TextElement.Foreground" Value="{StaticResource Label}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -297,7 +298,7 @@
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="Body" Property="TextElement.Foreground" Value="White"/>
+                <Setter TargetName="Body" Property="TextElement.Foreground" Value="{StaticResource Label}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -419,7 +420,7 @@
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Ring" Property="Opacity" Value="1"/>
                 <Setter TargetName="Well" Property="Background" Value="#17FFFFFF"/>
-                <Setter TargetName="Name" Property="Foreground" Value="White"/>
+                <Setter TargetName="Name" Property="Foreground" Value="{StaticResource Label}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
             </ControlTemplate.Triggers>
@@ -499,7 +500,7 @@
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsHighlighted" Value="True">
                       <Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/>
-                      <Setter TargetName="T" Property="TextElement.Foreground" Value="White"/>
+                      <Setter TargetName="T" Property="TextElement.Foreground" Value="{StaticResource Label}"/>
                       <Setter TargetName="Check" Property="Stroke" Value="White"/>
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>

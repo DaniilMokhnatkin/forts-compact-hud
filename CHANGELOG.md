@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.2 — 2026-12-26
+
+- Use five steps for HUD, crosshair, cursor, icons and menu backgrounds. Next advances one step. Install applies the entire selection on step five, including optional menu and lobby images.
+- Keep direct tab access and a selectable review. Preserve choices on Back, guard against duplicate clicks and allow launching Forts from the result screen.
+- Add light, dark and Windows appearance, resizable layout, per-HUD accents, a live HUD example and Space comparison.
+- Add named profiles with import and export, undo, favorites, local installation history, drag and drop and game compatibility information.
+- Hide or resize the aiming reload timer and build time previews independently (50–150%). Restore the original layouts at 100%.
+- Set any action icon to zero opacity to hide both its active and grey layers.
+
 ## 1.20.5 — 2026-12-18
 
 - Support Forts 1.40.0.0 r23208 and keep its door, blocked action and missile targeting sprites. Forts 1.39 retains its previous HUD sprite table.

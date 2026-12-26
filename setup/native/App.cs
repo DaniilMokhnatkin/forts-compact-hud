@@ -11,8 +11,8 @@ using System.Linq;
 [assembly:AssemblyTitle("Forts Setup")]
 [assembly:AssemblyProduct("Forts Setup")]
 [assembly:AssemblyDescription("Native HUD, crosshair and cursor installer for Forts")]
-[assembly:AssemblyVersion("1.20.5.0")]
-[assembly:AssemblyFileVersion("1.20.5.0")]
+[assembly:AssemblyVersion("2.0.2.0")]
+[assembly:AssemblyFileVersion("2.0.2.0")]
 namespace FortsSetup {
     public static class EmbeddedPack {
         public static string Extract() {
@@ -53,7 +53,7 @@ namespace FortsSetup {
                     if(installed.HudInstalled||installed.Crosshair!=null||installed.Cursor!=null)selection=new Options{
                         Hud=installed.HudInstalled,Layout=installed.Layout??"compact",Skin=installed.Skin??"dlc3",
                         ClickThrough=installed.ClickThrough,Crosshair=installed.Crosshair,Color=installed.Color,
-                        Size=installed.Size,Customization=installed.Customization,Icons=installed.Icons,IconSizes=installed.IconSizes,SkipIntro=installed.SkipIntro,
+                        Size=installed.Size,Customization=installed.Customization,Timers=installed.Timers,Icons=installed.Icons,IconSizes=installed.IconSizes,SkipIntro=installed.SkipIntro,
                         CursorColor=installed.CursorColor,CursorSize=installed.CursorSize,Cursor=CursorArt.Sets.Any(c=>c.Id==installed.Cursor)?installed.Cursor:null};
                 }catch(Exception e){System.Diagnostics.Trace.WriteLine("Read installed preferences: "+e.Message);}
                 var controller=new WindowController(pack,game,language,args.Any(a=>a.TrimStart('-').Equals("NoMotion",StringComparison.OrdinalIgnoreCase)),selection,preferences);

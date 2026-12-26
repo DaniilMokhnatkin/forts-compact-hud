@@ -17,6 +17,7 @@ using Microsoft.Win32;
 namespace FortsSetup {
     public sealed class Options {
         public bool Hud;
+        internal bool KeepCrosshair, KeepCursorArt;
         public bool ClickThrough=true;
         public string Layout="compact", Skin="dlc3", Crosshair, Color="white";
         public int Size=100;
@@ -29,6 +30,7 @@ namespace FortsSetup {
         public int[] MenuCrop, ScreensCrop;
         public bool RestoreBackground;
         public bool BackgroundLogo;
+        public Dictionary<string,int> Timers=new Dictionary<string,int>();
         public Dictionary<string,int> Icons=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string,int> IconSizes=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         // null leaves the cursor files alone, "original" restores them, any other id installs CursorTextures.
@@ -61,6 +63,7 @@ namespace FortsSetup {
         public string Cursor, CursorColor="black";
         public int CursorSize=100;
         public bool CursorInstalled;
+        public Dictionary<string,int> Timers=TimerScreens.Files.Keys.ToDictionary(k=>k,k=>100);
         public Dictionary<string,int> Icons=Engine.IconIds.ToDictionary(k=>k,k=>100);
         public Dictionary<string,int> IconSizes=Engine.IconIds.ToDictionary(k=>k,k=>100);
     }
@@ -240,11 +243,18 @@ namespace FortsSetup {
             string icons=Path.Combine(game,BackupName,"icons.json");
             if(File.Exists(icons)){
                 var data=json.Deserialize<Dictionary<string,int>>(File.ReadAllText(icons));
+                if(data!=null)foreach(var timer in TimerScreens.Files){
+                    int value;
+                    if(data.TryGetValue(timer.Key,out value)&&TimerScreens.Valid(value)&&timer.Value.All(rel=>{
+                        StateEntry entry;
+                        return state.TryGetValue(rel,out entry)&&entry.owner=="timers"&&Hash(SafePath(game,rel))==entry.installed;
+                    }))s.Timers[timer.Key]=value;
+                }
                 foreach(string id in IconIds){
                     StateEntry e;string rel=@"data\ui\textures\"+id+".dds";
                     if(data==null||!state.TryGetValue(rel,out e)||e.owner!="icons"||Hash(SafePath(game,rel))!=e.installed)continue;
                     int value;
-                    if(data.TryGetValue(id,out value)&&value>=10&&value<=100)s.Icons[id]=value;
+                    if(data.TryGetValue(id,out value)&&value>=0&&value<=100)s.Icons[id]=value;
                     if(data.TryGetValue(id+".size",out value)&&value>=10&&value<=100)s.IconSizes[id]=value;
                 }
             }
@@ -302,7 +312,7 @@ namespace FortsSetup {
         }
         public void Install(string game,Options o,Action<int,int,string> progress) {
             CheckGame(game);
-            if(!o.Hud&&o.Crosshair==null&&o.Cursor==null&&o.Icons.Count==0&&o.IconSizes.Count==0&&!o.SkipIntro.HasValue&&o.MenuBackground==null&&o.ScreensBackground==null&&!o.RestoreBackground)throw new ArgumentException("Ничего не выбрано");
+            if(!o.Hud&&o.Crosshair==null&&o.Cursor==null&&o.Timers.Count==0&&o.Icons.Count==0&&o.IconSizes.Count==0&&!o.SkipIntro.HasValue&&o.MenuBackground==null&&o.ScreensBackground==null&&!o.RestoreBackground)throw new ArgumentException("Ничего не выбрано");
             ValidateBackground(o.MenuBackground);ValidateBackground(o.ScreensBackground);
             // "original" only gives files back, so textures, colour and size matter for a new set alone.
             bool newCursor=o.Cursor!=null&&o.Cursor!="original";
@@ -317,7 +327,8 @@ namespace FortsSetup {
             var customization=CanCustomize(o.Layout)&&o.Customization!=null?o.Customization.For(o.Layout):null;
             if(customization!=null)customization.Validate();
             if(!SkinIds.Contains(o.Skin)||!Colors.ContainsKey(o.Color)||o.Size<50||o.Size>200||o.Size%5!=0)throw new ArgumentException("Недопустимые настройки прицела или скина.");
-            if(o.Icons.Any(p=>!IconIds.Contains(p.Key)||p.Value<10||p.Value>100))throw new ArgumentException("Прозрачность иконок: от 10 до 100%.");
+            if(o.Timers.Any(p=>!TimerScreens.Files.ContainsKey(p.Key)||!TimerScreens.Valid(p.Value)))throw new ArgumentException("Недопустимый размер таймера.");
+            if(o.Icons.Any(p=>!IconIds.Contains(p.Key)||p.Value<0||p.Value>100))throw new ArgumentException("Прозрачность иконок: от 0 до 100%.");
             if(o.IconSizes.Any(p=>!IconIds.Contains(p.Key)||p.Value<10||p.Value>100))throw new ArgumentException("Размер иконок должен быть от 10 до 100%.");
             if(o.Crosshair!=null&&!Crosshairs.Contains(o.Crosshair))throw new ArgumentException("Неизвестный прицел.");
             byte[] menuTexture=BackgroundTexture.Prepare(o.MenuBackground),screensTexture=BackgroundTexture.Prepare(o.ScreensBackground);
@@ -383,6 +394,11 @@ namespace FortsSetup {
                     plan[rel]=new PlannedFile{Rel=rel,Bytes=texture,Owner="icons"};
                 }
             }
+            if(o.KeepCursorArt)foreach(string rel in CursorFiles)plan.Remove(rel);
+            if(o.Hud&&o.Crosshair==null&&(o.KeepCrosshair||status.Crosshair!=null)){
+                foreach(string rel in CrossFiles)plan.Remove(rel);
+                cursor=null;
+            }
             if(o.Crosshair!=null){string dir=CrossDir(o.Crosshair,o.Size);foreach(string rel in CrossFiles){string src=Path.Combine(dir,Path.GetFileName(rel));if(crossColor=="white")add(rel,src,"crosshair");else{string tint=Path.Combine(dir,"tint.dds");plan[rel]=new PlannedFile{Rel=rel,Bytes=Tint(File.ReadAllBytes(File.Exists(tint)?tint:Path.Combine(dir,"mouse_target.dds")),Colors[crossColor],100),Owner="crosshair"};}}cursor=o.Size;}
             // A selected cursor set wins over the cursor art a HUD layout ships for the same files.
             if(newCursor)foreach(var texture in o.CursorTextures){string rel=@"data\ui\textures\"+texture.Key;plan[rel]=new PlannedFile{Rel=rel,Bytes=texture.Value,Owner="cursor"};}
@@ -396,6 +412,25 @@ namespace FortsSetup {
                 string now=Hash(SafePath(game,e.path));
                 if(now!=e.installed&&(now==(e.existed?e.original:null)||SteamOriginal(e.path,now)))
                     state.Remove(e.path);
+            }
+            // Always start from the saved original, including when resizing a second time.
+            var timerTargets=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach(var timer in o.Timers){
+                status.Timers[timer.Key]=timer.Value;
+                foreach(string rel in TimerScreens.Files[timer.Key]){
+                    timerTargets.Add(rel);
+                    StateEntry prior;
+                    string source=SafePath(game,rel);
+                    if(state.TryGetValue(rel,out prior)){
+                        if(prior.owner!="timers"||Hash(source)!=prior.installed)throw new IOException("Файл изменился после установки: "+rel);
+                        source=SafePath(Path.Combine(game,BackupName),rel);
+                        if(!prior.existed||Hash(source)!=prior.original)throw new IOException("Резервная копия повреждена: "+rel);
+                    }
+                    if(timer.Value==100)continue;
+                    if(!File.Exists(source))throw new IOException("Нет файла таймера: "+rel);
+                    var bytes=TimerScreens.Apply(File.ReadAllBytes(source),timer.Key,timer.Value);
+                    plan[rel]=new PlannedFile{Rel=rel,Bytes=bytes,Owner="timers"};
+                }
             }
             // A HUD may bundle menu art. Keep explicitly installed player backgrounds.
             foreach(var e in state.Values.Where(e=>e.owner=="background"))plan.Remove(e.path);
@@ -415,7 +450,7 @@ namespace FortsSetup {
             foreach(string skin in MenuSkins)foreach(var item in new[]{new {Name="FE-MainMenu-BG.dds",Data=menuTexture},new {Name="FE-AllScreens-BG.dds",Data=screensTexture}}){
                 if(item.Data!=null){string rel=@"data\ui\textures\menu_backgrounds\"+skin+"\\"+item.Name;plan[rel]=new PlannedFile{Rel=rel,Bytes=item.Data,Owner="background"};}
             }
-            var reverting=state.Values.Where(e=>((o.Hud&&e.owner=="hud")||(e.owner=="icons"&&iconTargets.Contains(e.path))||(o.RestoreBackground&&e.owner=="background")||(o.Cursor!=null&&e.owner=="cursor"))&&!plan.ContainsKey(e.path)).ToArray();
+            var reverting=state.Values.Where(e=>((o.Hud&&e.owner=="hud"&&!(o.KeepCrosshair&&CrossFiles.Contains(e.path))&&!(o.KeepCursorArt&&CursorFiles.Contains(e.path)))||(e.owner=="icons"&&iconTargets.Contains(e.path))||(e.owner=="timers"&&timerTargets.Contains(e.path))||(o.RestoreBackground&&e.owner=="background")||(o.Cursor!=null&&e.owner=="cursor"))&&!plan.ContainsKey(e.path)).ToArray();
             foreach(var e in reverting.Where(e=>e.owner=="background"))if(Hash(SafePath(game,e.path))!=e.installed)throw new IOException("Файл изменился после установки: "+e.path+". Проверь файлы через Steam.");
             string backup=SafePath(game,BackupName);Directory.CreateDirectory(backup);
             var written=new List<KeyValuePair<string,byte[]>>();int step=0,total=plan.Count+reverting.Length+1;
@@ -439,7 +474,8 @@ namespace FortsSetup {
                 if(o.Crosshair!=null)write(Path.Combine(backup,"crosshair.json"),Encoding.UTF8.GetBytes(json.Serialize(new{id=o.Crosshair,size=o.Size,color=crossColor,hash=Hash(SafePath(game,CrossFiles[0]))})));
                 if(o.Cursor=="original")write(Path.Combine(backup,"cursor.json"),null);
                 else if(newCursor)write(Path.Combine(backup,"cursor.json"),Encoding.UTF8.GetBytes(json.Serialize(new CursorRecord{id=o.Cursor,color=o.CursorColor,size=o.CursorSize,hashes=o.CursorTextures.Keys.ToDictionary(k=>k,k=>Hash(SafePath(game,@"data\ui\textures\"+k)))})));
-                if(iconTargets.Count>0){
+                if(iconTargets.Count>0||timerTargets.Count>0){
+                    foreach(var p in status.Timers.Where(p=>p.Value!=100))status.Icons[p.Key]=p.Value;
                     // Keep opacity keys readable by previous installers.
                     foreach(var p in status.IconSizes.Where(p=>p.Value<100))status.Icons[p.Key+".size"]=p.Value;
                     write(Path.Combine(backup,"icons.json"),Encoding.UTF8.GetBytes(json.Serialize(status.Icons)));

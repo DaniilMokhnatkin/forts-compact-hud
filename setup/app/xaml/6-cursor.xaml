@@ -44,9 +44,9 @@
               </StackPanel>
 
               <StackPanel Grid.Column="2">
-                <TextBlock Text="Курсор" Style="{StaticResource PageTitle}"/>
+                <DockPanel><Button x:Name="CursorStars" DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center"/><TextBlock Text="Курсор" Style="{StaticResource PageTitle}"/></DockPanel>
                 <TextBlock Style="{StaticResource PageNote}" Text="Стрелка, рука на ссылках и рука камеры. Прицел настраивается на своей странице."/>
-                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,14,0,0">
+                <f:Squircle Radius="14" Background="{DynamicResource Group}" Margin="0,14,0,0">
                   <StackPanel>
                     <StackPanel Margin="12,9">
                       <TextBlock Text="Набор курсоров" Style="{StaticResource RowTitle}"/>
@@ -75,7 +75,7 @@
 
                 <!-- only when a custom cursor is installed -->
                 <StackPanel x:Name="CursorRestoreRow" Visibility="Collapsed">
-                  <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,10,0,0">
+                  <f:Squircle Radius="14" Background="{DynamicResource Group}" Margin="0,10,0,0">
                     <Grid Margin="12,9">
                       <TextBlock Text="Вернуть курсор игры" Style="{StaticResource RowTitle}" VerticalAlignment="Center" Margin="0,0,48,0"/>
                       <CheckBox x:Name="RestoreCursorSwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Вернуть курсор игры"/>
@@ -86,7 +86,7 @@
                 <!-- slides out for "own cursor" and "from Windows" -->
                 <StackPanel x:Name="CursorFiles" Visibility="Collapsed">
                   <TextBlock x:Name="CursorFilesTitle" Style="{StaticResource Section}" Text="Свои файлы"/>
-                  <f:Squircle Radius="10" Background="{DynamicResource Group}">
+                  <f:Squircle Radius="14" Background="{DynamicResource Group}">
                     <StackPanel x:Name="CursorFileRows"/>
                   </f:Squircle>
                   <TextBlock x:Name="CursorFilesNote" Style="{StaticResource Footnote}"/>

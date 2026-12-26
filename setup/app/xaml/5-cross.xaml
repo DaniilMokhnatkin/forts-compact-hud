@@ -42,9 +42,9 @@
               </StackPanel>
 
               <StackPanel Grid.Column="2">
-                <TextBlock Text="Прицел" Style="{StaticResource PageTitle}"/>
+                <DockPanel><Button x:Name="CrossStars" DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center"/><TextBlock Text="Прицел" Style="{StaticResource PageTitle}"/></DockPanel>
                 <TextBlock Style="{StaticResource PageNote}" Text="Выбери вариант, цвет и размер. Слева — стандартный прицел игры."/>
-                <f:Squircle Radius="10" Background="{DynamicResource Group}" Margin="0,14,0,0">
+                <f:Squircle Radius="14" Background="{DynamicResource Group}" Margin="0,14,0,0">
                   <StackPanel>
                     <Grid Margin="12,9">
                       <StackPanel Margin="0,0,48,0">

@@ -15,7 +15,7 @@ namespace FortsSetup {
         public static Brush Res(Window owner,string key){return (Brush)owner.FindResource(key);}
         public static Style Style(Window owner,string key){return (Style)owner.FindResource(key);}
         public static Brush Colour(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFrom(hex);b.Freeze();return b;}
-        public static Squircle Group(Window owner,UIElement child,Thickness padding){return new Squircle{Radius=10,Background=Colour("#0DFFFFFF"),Padding=padding,Child=child};}
+        public static Squircle Group(Window owner,UIElement child,Thickness padding){return new Squircle{Radius=10,Background=Res(owner,"Group"),Padding=padding,Child=child};}
         public static Border Separator(Window owner){return new Border{Height=1,Background=Res(owner,"Separator"),VerticalAlignment=VerticalAlignment.Bottom,HorizontalAlignment=HorizontalAlignment.Stretch};}
         public static TextBlock Caption(Window owner,string text,Thickness margin){return new TextBlock{Text=text,Foreground=Res(owner,"SecondaryText"),FontSize=12,FontWeight=FontWeights.Medium,Margin=margin};}
     }
@@ -50,11 +50,11 @@ namespace FortsSetup {
             Title=title;AutomationProperties.SetName(this,title);
             root=new Grid();root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
             Content=root;
-            var heading=new StackPanel{Margin=new Thickness(24,20,60,0)};
+            var heading=new StackPanel{Margin=new Thickness(28,24,64,0)};
             heading.Children.Add(new TextBlock{Text=title,FontFamily=(FontFamily)OwnerWindow.FindResource("Display"),FontSize=20,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap});
-            if(!String.IsNullOrEmpty(subtitle))heading.Children.Add(new TextBlock{Text=subtitle,Foreground=Sheet.Res(OwnerWindow,"SecondaryText"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)});
+            if(!String.IsNullOrEmpty(subtitle))heading.Children.Add(new TextBlock{Text=subtitle,Foreground=Sheet.Res(OwnerWindow,"SecondaryText"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,7,0,0)});
             root.Children.Add(heading);
-            var body=new Grid{Margin=new Thickness(24,14,24,24)};Grid.SetRow(body,1);root.Children.Add(body);
+            var body=new Grid{Margin=new Thickness(28,18,28,26)};Grid.SetRow(body,1);root.Children.Add(body);
             CloseButton=new Button{Style=Sheet.Style(OwnerWindow,"IconButton"),Content=Geometry.Parse("M4.5,4.5 L11.5,11.5 M11.5,4.5 L4.5,11.5"),
                 HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,16,16,0),ToolTip=closeName};
             AutomationProperties.SetName(CloseButton,closeName);Grid.SetRowSpan(CloseButton,2);root.Children.Add(CloseButton);
@@ -73,14 +73,16 @@ namespace FortsSetup {
             var layer=(Grid)OwnerWindow.FindName("SheetLayer");var behind=(FrameworkElement)OwnerWindow.FindName("Backdrop");
             IsOpen=true;result=null;returnFocus=Keyboard.FocusedElement;
             // A short window scrolls the sheet instead of cutting it off.
-            double room=Math.Max(320,(OwnerWindow.ActualHeight>0?OwnerWindow.ActualHeight:OwnerWindow.Height)-56);
+            double room=Math.Max(320,(layer.ActualHeight>0?layer.ActualHeight:OwnerWindow.ActualHeight/((Grid)OwnerWindow.FindName("Shell")).LayoutTransform.Value.M22)-56);
             if(!Double.IsNaN(Height)&&Height>room){
                 root.Height=Height;Content=null;Content=new ScrollViewer{Style=Sheet.Style(OwnerWindow,"InnerScroll"),Content=root};Height=room;
             }else MaxHeight=room;
             veil=new Border{Background=Sheet.Colour("#8C000000"),CornerRadius=new CornerRadius(8)};
-            var glass=new LiquidGlass{Source=behind,Radius=16,Tint=Color.FromArgb(222,36,36,40),FallbackFill=Sheet.Colour("#26262A"),BlurRadius=40,Refraction=12,Bezel=14,Saturation=1.4,ShadowEnabled=true};
+            bool light=((SolidColorBrush)OwnerWindow.FindResource("Label")).Color.R<100;
+            Foreground=Sheet.Res(OwnerWindow,"Label");
+            var glass=new LiquidGlass{Source=behind,Radius=21,Tint=light?Color.FromArgb(242,249,249,252):Color.FromArgb(239,36,36,41),FallbackFill=Sheet.Res(OwnerWindow,"Elevated"),BlurRadius=40,Refraction=12,Bezel=14,Saturation=1.4,ShadowEnabled=true};
             glass.Child=this;
-            card=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(24,34,24,22)};
+            card=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(24,24,24,24)};
             ((Grid)card).Children.Add(glass);
             var scale=new ScaleTransform(1,1);var shift=new TranslateTransform();
             var transforms=new TransformGroup();transforms.Children.Add(scale);transforms.Children.Add(shift);

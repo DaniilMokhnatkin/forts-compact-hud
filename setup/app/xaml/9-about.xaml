@@ -2,7 +2,8 @@
           <ScrollViewer x:Name="BackupPage" Visibility="Collapsed" Style="{StaticResource PageScroll}">
             <ScrollViewer.RenderTransform><TranslateTransform/></ScrollViewer.RenderTransform>
             <StackPanel Width="680" HorizontalAlignment="Center" Margin="0,24,0,24">
-              <TextBlock Text="Игра и резервная копия" Style="{StaticResource PageTitle}"/>
+              <DockPanel><Button x:Name="HistoryBtn" DockPanel.Dock="Right" Style="{StaticResource Secondary}"/><TextBlock Text="Игра и резервная копия" Style="{StaticResource PageTitle}"/></DockPanel>
+              <TextBlock x:Name="GameReport" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Margin="0,6,0,4"/>
               <TextBlock Style="{StaticResource PageNote}" Text="Перед первой установкой файлы игры сохраняются. Кнопка «Вернуть оригинал» кладёт их обратно."/>
 
               <TextBlock Text="Резервная копия" Style="{StaticResource Section}"/>
@@ -138,7 +139,7 @@
           </ScrollViewer>
 
           <!-- ===== working / done / error ===== -->
-          <StackPanel x:Name="WorkPage" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Width="420">
+          <StackPanel x:Name="WorkPage" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Width="520">
             <Grid Width="68" Height="68" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform x:Name="BadgeScale"/></Grid.RenderTransform>
               <Ellipse x:Name="DoneCircle" Opacity="0" Fill="{DynamicResource Accent}"/>

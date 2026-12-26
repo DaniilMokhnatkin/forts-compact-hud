@@ -27,6 +27,55 @@ static class EngineTests {
         foreach(char role in roles){int index="nlp".IndexOf(role);o.CursorTextures[Engine.CursorNames[index]]=CursorDds((byte)(fill+index));}
         return o;
     }
+    static void TimerChecks(string root) {
+        string game=Path.Combine(root,"build","timer-test-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(game,@"data\ui\screens"));
+        try {
+            File.WriteAllText(Path.Combine(game,"Forts.exe"),"timer fixture");
+            var engine=new Engine(Path.Combine(root,"setup"));
+            var options=new Options();
+            const string layout="Control = { Position = { 2, 1, }, Size = { 12, 12, },";
+            string cost="Root = { Name = \"Time\", "+layout+" Children = {{ Name = \"TimeCost\", Size = 8.000, "+layout+" }}}}}";
+            string aim="Root = { Name = \"reload_timer\", Size = 10.000, "+layout+" Children = {{ Name = \"reload_timer_icon\", "+layout+" }}}}}";
+            string mouse=Path.Combine(game,TimerScreens.Files["reload_timer"][0]);
+            string[] previews=TimerScreens.Files["build_timer"].Select(f=>Path.Combine(game,f)).ToArray();
+            options.Timers["reload_timer"]=100;
+            engine.Install(game,options,null);
+            Check(!File.Exists(mouse),"defaults do not create missing timer files on older versions");
+            options.Timers["reload_timer"]=0;
+            Reject(()=>engine.Install(game,options,null),"missing timer layout is reported");
+            File.WriteAllText(mouse,aim);
+            foreach(string path in previews)File.WriteAllText(path,cost);
+            var original=Snapshot(game);
+            options.Timers["build_timer"]=125;
+            engine.Install(game,options,null);
+            var status=engine.Status(game);
+            Check(status.Timers["reload_timer"]==0&&status.Timers["build_timer"]==125&&File.ReadAllText(mouse).Contains("Visible = false")
+                &&previews.All(p=>File.ReadAllText(p).Contains("Size = 10,")&&File.ReadAllText(p).Contains("Size = { 15, 15,")),"hide cooldown and scale all time previews independently");
+            var once=Snapshot(game);
+            engine.Install(game,options,null);
+            Check(Same(once,Snapshot(game)),"reinstalling does not compound timer scale");
+            options.Timers.Remove("build_timer");
+            options.Timers["reload_timer"]=75;
+            engine.Install(game,options,null);
+            Check(File.ReadAllText(mouse).Contains("Size = 7.5,")&&engine.Status(game).Timers["build_timer"]==125,"resizing one timer preserves the other");
+            options.Timers["reload_timer"]=100;options.Timers["build_timer"]=100;
+            engine.Install(game,options,null);
+            Check(Same(original,Snapshot(game)),"100 percent restores every original timer file");
+            options.Timers["reload_timer"]=155;
+            Reject(()=>engine.Install(game,options,null),"reject invalid timer scales");
+            options.Timers["reload_timer"]=0;options.Timers["build_timer"]=0;
+            File.WriteAllText(previews[2],"Unknown");
+            var unknown=Snapshot(game);
+            Reject(()=>engine.Install(game,options,null),"reject unsupported timer layouts");
+            Check(Same(unknown,Snapshot(game)),"unsupported layout leaves all files intact");
+            File.WriteAllText(previews[2],cost);
+            engine.Install(game,options,null);
+            File.WriteAllText(mouse,"external edit");
+            Reject(()=>engine.Install(game,options,null),"protect a changed timer file");
+            Check(engine.Restore(game,null).Count==1&&File.ReadAllText(mouse)=="external edit"&&previews.All(p=>File.ReadAllText(p)==cost),"restore preserves external edits and restores other timers");
+        } finally {Directory.Delete(game,true);}
+    }
     static void CursorChecks(string root) {
         string game=Path.Combine(root,"build","native-cursor-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(game,@"data\ui\screens"));
@@ -283,6 +332,13 @@ static class EngineTests {
             resized.IconSizes["scrap"]=5;
             Reject(()=>engine.Install(game,resized,null),"reject icon scales below 10 percent");
             Check(Same(initial,Snapshot(game)),"invalid icon sizes leave original files intact");
+            var hidden=new Options();hidden.Icons["under_construction"]=0;
+            engine.Install(game,hidden,null);
+            Check(engine.Status(game).Icons["under_construction"]==0&&new[]{"under_construction","under_construction_grey"}.All(id=>{
+                byte[] dds=File.ReadAllBytes(Path.Combine(game,@"data\ui\textures",id+".dds"));
+                return dds.Skip(HudCustomization.BgraPixelOffset(dds)+3).Where((b,i)=>i%4==0).All(b=>b==0);
+            }),"zero opacity hides construction and its grey progress layer");
+            hidden.Icons["under_construction"]=100;engine.Install(game,hidden,null);
             var faded=new Options();faded.Icons["scrap"]=35;faded.Icons["repair"]=60;
             engine.Install(game,faded,null);
             File.WriteAllText(Path.Combine(game,Engine.BackupName,"icons.json"),"{\"scrap\":35,\"repair\":60}");
@@ -449,6 +505,7 @@ static class EngineTests {
             var beforeBadRestore=Snapshot(game);
             Reject(() => engine.Restore(game,null),"reject corrupt backup");
             Check(Same(beforeBadRestore,Snapshot(game)),"corrupt backup causes no partial restoration");
+            TimerChecks(root);
             CursorChecks(root);
             Console.WriteLine(checks+" ENGINE CHECKS PASSED"); return 0;
         } catch(Exception e) { Console.Error.WriteLine(e); return 1; }

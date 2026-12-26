@@ -3,20 +3,25 @@
     </Grid>
 
     <!-- ===== title bar: window lights, section tabs ===== -->
-    <Border Height="52" VerticalAlignment="Top" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
+    <Border Height="64" VerticalAlignment="Top" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
       <Grid>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
           <StackPanel x:Name="Lights" Orientation="Horizontal" Background="Transparent" WindowChrome.IsHitTestVisibleInChrome="True">
             <Button x:Name="CloseLight" Style="{StaticResource Light}" Background="#FF5F57" Content="M3.7,3.7 L8.3,8.3 M8.3,3.7 L3.7,8.3" AutomationProperties.Name="Закрыть" ToolTip="Закрыть"/>
             <Button x:Name="MinLight" Style="{StaticResource Light}" Background="#FEBC2E" Content="M3,6 H9" AutomationProperties.Name="Свернуть" ToolTip="Свернуть"/>
-            <Button x:Name="ZoomLight" Style="{StaticResource Light}" Background="#28C840" Content="M3.5,8.5 L8.5,3.5" IsEnabled="False"/>
+            <Button x:Name="ZoomLight" Style="{StaticResource Light}" Background="#28C840" Content="M3,7 L3,3 7,3 M5,9 L9,9 9,5"/>
           </StackPanel>
-          <TextBlock Text="Forts Setup" FontWeight="SemiBold" Margin="12,0,0,1" VerticalAlignment="Center"/>
+          <Path Data="M0,6 L13,0 26,6 13,12 Z M0,10 L13,16 26,10 26,15 13,21 0,15 Z M0,19 L13,25 19,22 19,26 13,29 0,23 Z" Fill="{DynamicResource Accent}" Margin="16,0,9,0" VerticalAlignment="Center"/>
+          <TextBlock Text="Forts Setup" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <Border Background="#0DFFFFFF" CornerRadius="9" Padding="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,20,0" WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button x:Name="LibraryBtn" Style="{StaticResource Secondary}" Margin="0,0,9,0"/>
+          <Button x:Name="ThemeBtn" Style="{StaticResource Secondary}" Width="36" Padding="0" FontSize="18"/>
+        </StackPanel>
+        <Border Background="{StaticResource Fill}" CornerRadius="21" Padding="4" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Grid>
-            <Border x:Name="NavPill" Height="28" Width="0" HorizontalAlignment="Left" CornerRadius="7" Background="#26FFFFFF">
+            <Border x:Name="NavPill" Height="34" Width="0" HorizontalAlignment="Left" CornerRadius="17" Background="{StaticResource FillPressed}">
               <Border.RenderTransform><TranslateTransform x:Name="NavPillY"/></Border.RenderTransform>
             </Border>
             <StackPanel x:Name="Nav" Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
@@ -74,23 +79,28 @@
     </Border>
 
     <!-- ===== action bar: what will be installed, and the buttons ===== -->
-    <Border x:Name="FooterRule" Height="60" VerticalAlignment="Bottom" Background="{StaticResource Chrome}"
+    <Border x:Name="FooterRule" Height="68" VerticalAlignment="Bottom" Background="{StaticResource Chrome}"
             BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
       <Border.RenderTransform><TranslateTransform x:Name="DockY"/></Border.RenderTransform>
       <Grid Margin="16,0">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <Grid VerticalAlignment="Center" ClipToBounds="True">
-          <StackPanel x:Name="Loadout" Orientation="Horizontal"/>
+          <StackPanel Orientation="Horizontal">
+            <StackPanel x:Name="Loadout" Orientation="Horizontal"/>
+            <Button x:Name="ReviewBtn" Style="{StaticResource Link}" Margin="12,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+          </StackPanel>
           <TextBlock x:Name="Summary" Visibility="Collapsed"/>
           <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Danger}" TextWrapping="Wrap" Visibility="Collapsed"
                      VerticalAlignment="Center" Background="{StaticResource Chrome}"/>
         </Grid>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button x:Name="UndoBtn" Style="{StaticResource Secondary}" Margin="0,0,10,0" IsEnabled="False"/>
           <Button x:Name="RestoreBtn" Style="{StaticResource Secondary}" Content="Вернуть оригинал"/>
-          <Button x:Name="PrevBtn" Style="{StaticResource Secondary}" Content="Назад" Margin="0,0,8,0" Visibility="Collapsed"/>
-          <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Content="Установить" MinWidth="132" IsDefault="True"/>
+          <TextBlock x:Name="StepCount" Foreground="{StaticResource SecondaryText}" FontSize="12" Margin="6,0,16,0" VerticalAlignment="Center"/>
           <Button x:Name="BackBtn" Style="{StaticResource Secondary}" Content="Назад" Margin="0,0,8,0" Visibility="Collapsed"/>
-          <Button x:Name="DoneBtn" Style="{StaticResource Primary}" Content="Закрыть" Visibility="Collapsed"/>
+          <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Content="Далее" Height="36" MinWidth="104" Padding="18,0"/>
+          <Button x:Name="DoneBtn" Style="{StaticResource Secondary}" Content="Закрыть" Visibility="Collapsed"/>
+          <Button x:Name="LaunchBtn" Style="{StaticResource Primary}" Margin="10,0,0,0" Height="38" Visibility="Collapsed"/>
         </StackPanel>
       </Grid>
     </Border>

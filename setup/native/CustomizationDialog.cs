@@ -14,6 +14,7 @@ namespace FortsSetup {
         public readonly Slider HueSlider;
         public readonly RadioButton WhiteChoice;
         public readonly CheckBox IndicatorsChoice,TabsChoice;
+        readonly LiveHud live;
         readonly Canvas preview=new Canvas{Width=720,Height=195,ClipToBounds=true};
         readonly TextBlock hueValue=new TextBlock{Width=82,VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Right};
         readonly Ellipse hueSwatch=new Ellipse{Width=16,Height=16,Stroke=Brushes.White,StrokeThickness=1,Margin=new Thickness(8,0,0,0)};
@@ -23,8 +24,9 @@ namespace FortsSetup {
         string L(string ru,string en){return english?en:ru;}
         public CustomizationDialog(Window owner,HudCustomization current,string layoutId,bool en,string assets=null):base(owner) {
             layout=layoutId;english=en;Value=current.For(layoutId);
+            if(assets!=null)live=new LiveHud(assets,layout,en,true);
             if((layout=="zors"||layout=="grib")&&assets!=null)resourceArt=WindowController.Bitmap(Path.Combine(assets,layout+"_resource_corner.png"));
-            var root=Layout(L("Настройка HUD","Customize HUD")+" · "+(layoutId=="tactical"?L("Тактический","Tactical"):layoutId=="zors"?"Zors.o":layoutId=="grib"?"♂ True Grib Version ♂":"Starkoff"),L("Изменения применятся к игре после нажатия «Установить».","Changes apply to the game when you click Install."),L("Закрыть","Close"));
+            var root=Layout(L("Настройка HUD","Customize HUD")+" · "+(layoutId=="tactical"?L("Тактический","Tactical"):layoutId=="zors"?"Zors.o":layoutId=="grib"?"♂ True Grib Version ♂":"Starkoff"),L("Проверь результат на примере. Установка доступна на последнем шаге.","Preview your choices here. Install on the last step."),L("Закрыть","Close"));
             bool full=layoutId=="tactical",tabs=layoutId=="compact";Width=700;
             foreach(var height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto})root.RowDefinitions.Add(new RowDefinition{Height=height});
             var controls=new Grid();controls.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(210)});controls.ColumnDefinitions.Add(new ColumnDefinition());
@@ -44,8 +46,10 @@ namespace FortsSetup {
             for(int i=0;i<6;i++){var label=new TextBlock{Text=labels[i],VerticalAlignment=VerticalAlignment.Center};Grid.SetRow(label,i);controls.Children.Add(label);Grid.SetRow(fields[i],i);Grid.SetColumn(fields[i],1);controls.Children.Add(fields[i]);}
             if(!full){foreach(UIElement child in controls.Children)if(Grid.GetRow(child)>0&&Grid.GetRow(child)<5)child.Visibility=Visibility.Collapsed;for(int r=1;r<5;r++)controls.RowDefinitions[r].Height=new GridLength(0);}
             if(!tabs){foreach(UIElement child in controls.Children)if(Grid.GetRow(child)==5)child.Visibility=Visibility.Collapsed;controls.RowDefinitions[5].Height=new GridLength(0);}
-            var visual=new StackPanel{Margin=new Thickness(0,16,0,20)};Grid.SetRow(visual,1);root.Children.Add(visual);
-            visual.Children.Add(Sheet.Caption(owner,L("Схема расположения и масштаба","Layout and scale diagram"),new Thickness(0,0,0,8)));var stage=new Border{CornerRadius=new CornerRadius(14),Child=new Viewbox{Stretch=Stretch.Uniform,Child=preview}};stage.SizeChanged+=(s,e)=>stage.Clip=new RectangleGeometry(new Rect(0,0,stage.ActualWidth,stage.ActualHeight),14,14);visual.Children.Add(stage);
+            var visual=new StackPanel{Margin=new Thickness(0,16,0,20)};
+            var view=new ScrollViewer{Style=Sheet.Style(owner,"InnerScroll"),Content=visual};
+            Grid.SetRow(view,1);root.Children.Add(view);
+            visual.Children.Add(Sheet.Caption(owner,L("Предпросмотр в бою · пример","Battle preview · example"),new Thickness(0,0,0,8)));var stage=new Border{CornerRadius=new CornerRadius(14),Child=new Viewbox{Stretch=Stretch.Uniform,Child=(Canvas)live??preview}};stage.SizeChanged+=(s,e)=>stage.Clip=new RectangleGeometry(new Rect(0,0,stage.ActualWidth,stage.ActualHeight),14,14);visual.Children.Add(stage);
             string note=full?L("Оттенок меняет панели и кнопки. Текст и сигнальные цвета сохраняются.","Hue changes panels and buttons. Text and signal colours are preserved."):null;
             if(tabs)note=L("Без вкладок категории переключаются клавишами игры; назначить их можно в настройках управления.","Without tabs, switch categories with game keys; bind them in the controls settings.");
             if(note!=null)visual.Children.Add(new TextBlock{Text=note,Foreground=Sheet.Res(owner,"SecondaryText"),FontSize=11.5,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)});
@@ -63,7 +67,7 @@ namespace FortsSetup {
         void Box(double x,double y,double w,double h,Brush fill,string caption,Brush ink=null){var border=new Border{Width=w,Height=h,Background=fill,CornerRadius=new CornerRadius(3),BorderBrush=new SolidColorBrush(Color.FromArgb(100,170,180,210)),BorderThickness=new Thickness(1)};if(caption!=null)border.Child=new TextBlock{Text=caption,Foreground=ink??Brushes.White,FontSize=10,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};Canvas.SetLeft(border,x);Canvas.SetTop(border,y);preview.Children.Add(border);}
         void Number(double x,double y,double width,string text){var label=new TextBlock{Text=text,Foreground=Brushes.White,FontSize=10,Width=width,TextAlignment=TextAlignment.Center};Canvas.SetLeft(label,x);Canvas.SetTop(label,y);preview.Children.Add(label);}
         void Draw(){
-            if(ResourcesChoice==null||CardsChoice==null||BackgroundChoice==null||HueSlider==null||IndicatorsChoice==null||TabsChoice==null||WhiteChoice==null)return;Read();preview.Children.Clear();preview.Background=new LinearGradientBrush(Color.FromRgb(58,64,78),Color.FromRgb(26,28,36),90);
+            if(ResourcesChoice==null||CardsChoice==null||BackgroundChoice==null||HueSlider==null||IndicatorsChoice==null||TabsChoice==null||WhiteChoice==null)return;Read();if(live!=null){live.Update(Value);hueValue.Text=ColourLabel(layout,Value,english);hueSwatch.Fill=Value.White?Brushes.White:new SolidColorBrush(Hue((230+Value.Hue+360)%360));AutomationProperties.SetHelpText(HueSlider,hueValue.Text);return;}preview.Children.Clear();preview.Background=new LinearGradientBrush(Color.FromRgb(58,64,78),Color.FromRgb(26,28,36),90);
             double hue=((layout=="zors"?275:230)+Value.Hue+360)%360;Color c=Hue(hue);var solid=new SolidColorBrush(c);var backing=new SolidColorBrush(Color.FromArgb((byte)(Value.Background*255/100),c.R,c.G,c.B));
             if(layout=="grib"){solid=new SolidColorBrush(Color.FromRgb(181,46,57));}
             // White HUD: icon buttons turn white with dark icons; panels, tabs and number readouts stay graphite.
@@ -83,6 +87,6 @@ namespace FortsSetup {
         }
         public static string ColourLabel(string layout,HudCustomization value,bool english){return value.White?(english?"White":"Белый"):HueLabel(layout,value.Hue,english);}
         public static string HueLabel(string layout,int value,bool english){if(value==0)return english?"Original":"Исходный";double h=((layout=="zors"?275:230)+value+360)%360;string[] ru={"Красный","Оранжевый","Жёлтый","Зелёный","Бирюзовый","Синий","Фиолетовый","Розовый"},en={"Red","Orange","Yellow","Green","Cyan","Blue","Violet","Pink"};int i=h<15||h>=345?0:h<45?1:h<75?2:h<155?3:h<195?4:h<255?5:h<295?6:7;return (english?en:ru)[i];}
-        static Color Hue(double h){double c=.38,x=c*(1-Math.Abs(h/60%2-1)),m=.16,r=0,g=0,b=0;if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}return Color.FromRgb((byte)((r+m)*255),(byte)((g+m)*255),(byte)((b+m)*255));}
+        internal static Color Hue(double h){double c=.38,x=c*(1-Math.Abs(h/60%2-1)),m=.16,r=0,g=0,b=0;if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}return Color.FromRgb((byte)((r+m)*255),(byte)((g+m)*255),(byte)((b+m)*255));}
     }
 }
